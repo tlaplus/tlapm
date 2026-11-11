@@ -14,4 +14,4 @@ THEOREM ASSUME F([](x = 0)) PROVE [](F([](x = 0)))
 BY PTL
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/new
+known: https://github.com/tlaplus/tlapm/issues/338
