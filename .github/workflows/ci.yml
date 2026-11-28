@@ -16,6 +16,7 @@ jobs:
           matrix:
             os:
               - ubuntu-latest
+              - ubuntu-26.04-arm
               - macos-latest
             ocaml-compiler:
               - '5.5.2'
@@ -26,7 +27,7 @@ jobs:
             - name: Clone repo
               uses: actions/checkout@v6
             - name: Install deps (ubuntu)
-              if: matrix.os == 'ubuntu-latest'
+              if: runner.os == 'Linux'
               run: |
                 sudo apt-get update
                 sudo apt-get install --yes time
@@ -38,7 +39,7 @@ jobs:
               id: cache
               with:
                 path: _build_cache
-                key: ${{ runner.os }}_build_cache
+                key: ${{ runner.os }}-${{ runner.arch }}_build_cache
             - name: Install optional dependencies
               if: startsWith(matrix.ocaml-compiler, '5.')
               run: |

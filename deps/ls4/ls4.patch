@@ -39,3 +39,8 @@
          if (verbose){
              fprintf(stderr, "\n        %s\n", description);
              fprintf(stderr, "\n");
+--- ls4-1.0.orig/core/Main.cc
++++ ls4-1.0/core/Main.cc
+@@ -853 +853 @@
+-#if defined(__linux__)
++#if defined(__linux__) && (defined(__i386__) || defined(__x86_64__))
