@@ -5,7 +5,11 @@ Z3_VERS=5.4.1
 Z3_URL_PREFIX=https://github.com/Z3Prover/z3/releases/download/z3-$(Z3_VERS)
 
 ifeq ($(OS_TYPE),Linux)
+ifneq ($(filter aarch64 arm64,$(HOST_CPU)),)
+    Z3_BASE_NAME=z3-${Z3_VERS}-arm64-glibc-2.38
+else
     Z3_BASE_NAME=z3-${Z3_VERS}-x64-glibc-2.39
+endif
 	Z3_EXEC=z3
 endif
 ifeq ($(OS_TYPE),Darwin)

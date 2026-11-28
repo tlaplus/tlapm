@@ -15,14 +15,17 @@ jobs:
     environment: release
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, ubuntu-26.04-arm, macos-latest]
     steps:
     - name: Clone repo
       uses: actions/checkout@v4
     - name: Install deps on Ubuntu
-      if: matrix.os == 'ubuntu-latest'
-      run: sudo apt-get install --yes time
+      if: runner.os == 'Linux'
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes time
     - uses: ocaml/setup-ocaml@v3
       with:
         ocaml-compiler: ${{ env.OCAML_VERSION }}
@@ -31,7 +34,7 @@ jobs:
       id: cache
       with:
         path: _build_cache
-        key: ${{ runner.os }}_build_cache
+        key: ${{ runner.os }}-${{ runner.arch }}_build_cache
     - name: Build TLAPM
       run: |
         eval $(opam env)
