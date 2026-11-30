@@ -79,7 +79,7 @@ PROOF
     <2>2. \A n \in 1..N : P(n) => P(n-1)  
 \* prove: for all intermediate goals, the next goal will be reached
         <3>1. SUFFICES
-                ASSUME NEW n \in 1 .. N 
+                ASSUME NEW n, n \in 1 .. N
                 PROVE Spec /\ <>(cnt = n) => <>(cnt = n-1)   
 \* Reformulation replacing the quantifier by a constant
 \* Note that `Spec' remains in the conclusion so that PTL finds only "boxed" hypotheses in the QED step
@@ -91,7 +91,7 @@ PROOF
              BY DEF Next
 \* WF1 rule, step 2
          <3>4. (cnt=n) => ENABLED <<Next>>_cnt  
-             BY ExpandENABLED DEF Next
+             BY <3>1, ExpandENABLED DEF Next
 \* WF1 rule, step 3
         <3> QED
             BY <3>1, <3>2, <3>3, <3>4, PTL DEF Spec

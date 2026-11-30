@@ -115,6 +115,7 @@ let check_time_change ctx tm = match tm with
 | Always -> Deque.fold_left begin
   fun acc a -> match a.core with
   | Fact(_,_,Now) -> Now
+  | Fresh (_, _, _, Bounded _) -> Now
   | _ -> acc
   end Always ctx
 | _ -> failwith "error"

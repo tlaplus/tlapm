@@ -13,4 +13,3 @@ THEOREM ASSUME NEW c \in {x} PROVE [](c = x)
     BY PTL
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/new

@@ -17,4 +17,3 @@ THEOREM \A c \in {x}: [](c = x)
     BY <1>1, SMT
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/new

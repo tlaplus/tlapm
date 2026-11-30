@@ -15,3 +15,4 @@ THEOREM ASSUME NEW b \in {k}, NEW c \in {b} PROVE [](x = x)
     BY <1>1, PTL
 
 ============================================================
+known: https://github.com/tlaplus/tlapm/issues/338

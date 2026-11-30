@@ -17,3 +17,4 @@ THEOREM \A n \in 1..N: [](x = x)
     BY <1>1, <1>2, PTL
 
 ============================================================
+known: https://github.com/tlaplus/tlapm/issues/338
