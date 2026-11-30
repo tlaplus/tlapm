@@ -17,3 +17,4 @@ THEOREM \A n \in Nat: [](x = x)
     BY <1>1, SMT
 
 ============================================================
+known: https://github.com/tlaplus/tlapm/issues/338

@@ -297,10 +297,10 @@ LEMMA TerminationRound1 ==
 <1>1. \A n \in Nat : R(n)
   <2>1. R(0)
     BY PTL
-  <2>2. ASSUME NEW n \in Nat
+  <2>2. ASSUME NEW n, n \in Nat
         PROVE  R(n) => R(n+1)
     <3>. DEFINE Pn == P(n)  Pn1 == P(n+1)
-    <3>. USE DEF TypeOK, allInactive, Nodes
+    <3>. USE <2>2 DEF TypeOK, allInactive, Nodes
     <3>1. TypeOK /\ Pn1 /\ [Next]_vars => Pn1' \/ Pn'
       BY DEF Next, vars, Controlled, Environment, InitiateProbe, PassToken, Deactivate, SendMsg
     <3>2. TypeOK /\ Pn1 /\ <<Controlled>>_vars => Pn'
@@ -356,10 +356,10 @@ LEMMA TerminationRound2 ==
 <1>2. \A n \in Nat : R(n)
   <2>1. R(0)
     BY PTL
-  <2>2. ASSUME NEW n \in Nat
+  <2>2. ASSUME NEW n, n \in Nat
         PROVE  R(n) => R(n+1)
     <3>. DEFINE Pn == P(n)  Pn1 == P(n+1)
-    <3>. USE DEF TypeOK, allInactive, Nodes
+    <3>. USE <2>2 DEF TypeOK, allInactive, Nodes
     <3>1. TypeOK /\ Pn1 /\ [Next]_vars => Pn1' \/ Pn'
       BY DEF Next, vars, Controlled, Environment, InitiateProbe, PassToken, Deactivate, SendMsg
     <3>2. TypeOK /\ Pn1 /\ <<Controlled>>_vars => Pn'
@@ -411,10 +411,10 @@ LEMMA TerminationRound3 ==
 <1>2. \A n \in Nat : R(n)
   <2>1. R(0)
     BY PTL
-  <2>2. ASSUME NEW n \in Nat
+  <2>2. ASSUME NEW n, n \in Nat
         PROVE  R(n) => R(n+1)
     <3>. DEFINE Pn == P(n)  Pn1 == P(n+1)
-    <3>. USE DEF TypeOK, allInactive, Nodes, allWhite
+    <3>. USE <2>2 DEF TypeOK, allInactive, Nodes, allWhite
     <3>1. TypeOK /\ Pn1 /\ [Next]_vars => Pn1' \/ Pn'
       BY DEF Next, vars, Controlled, Environment, InitiateProbe, PassToken, Deactivate, SendMsg
     <3>2. TypeOK /\ Pn1 /\ <<Controlled>>_vars => Pn'

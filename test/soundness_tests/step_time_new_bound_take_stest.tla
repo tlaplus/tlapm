@@ -15,4 +15,3 @@ THEOREM \A c \in {x}: [](c = x)
     BY <1>1, PTL
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/new
