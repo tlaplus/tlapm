@@ -853,7 +853,20 @@ let recheck (modname, nmiss, thy) =
       | None -> Errors.err "Unexpected error while checking proofs.";
       | Some obid ->
          Errors.err "Isabelle/TLA+ rejected the proof of obligation %d.\n\
-                     See %S for details." obid logfile;
+                     See %S for details.\n\
+                     \n\
+                     A backend emitted a proof that Isabelle/TLA+ refuses. \
+                     That is a bug in that prover.\n\
+                     \n\
+                     To finish this proof, change that step to another backend \
+                     (for example BY SMT or BY Isabelle), then rerun your \
+                     original command with --cleanfp to erase all stored \
+                     fingerprints for its input modules. The rejected proof \
+                     is still recorded as a success.\n\
+                     \n\
+                     Please report the bug at\n\
+                       https://github.com/tlaplus/tlapm/issues/new"
+           obid logfile;
     end else begin
       Errors.err "Proof checking done. No errors found.";
     end;
