@@ -862,4 +862,6 @@ let recheck (modname, nmiss, thy) =
       Errors.warn "Warning: Isabelle/TLA+ returned non-zero exit code";
     List.iter (fun fn -> fn ()) !teardown;
     if !failure_line = 0 then success_banner modname nmiss;
+    (* Same status as a failed obligation under --strict. *)
+    if !failure_line > 0 || status <> Unix.WEXITED 0 then exit 10
   end
