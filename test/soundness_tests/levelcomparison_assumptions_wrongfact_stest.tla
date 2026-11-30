@@ -8,4 +8,3 @@ THEOREM ASSUME NEW d, d = 0 PROVE d = 1
 BY L, LevelComparison
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/338

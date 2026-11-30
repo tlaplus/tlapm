@@ -23,8 +23,8 @@ A that it replaces.
 
 The proof directive LevelComparison works for theorems of this form,
 where a formula appears only in the consequent (PROVE) of the sequent, and only
-declarations appear in the hypotheses (ASSUME). Any non-nested sequent can be
-brought in this form by using implication.
+unbounded declarations appear in the hypotheses (ASSUME). Use implication in
+the consequent to express additional assumptions.
 *)
 THEOREM
     ASSUME
@@ -91,22 +91,26 @@ BY TemporalLevel, LevelComparison
 
 THEOREM
     ASSUME
-        ASSUME CONSTANT n, n \in Nat
-        PROVE n \in Int,
+        ASSUME CONSTANT n
+        PROVE n \in Nat => n \in Int,
         CONSTANT n,
         n \in Nat
     PROVE n \in Int
-BY LevelComparison
+<1>1. n \in Nat => n \in Int
+    BY LevelComparison
+<1> QED BY <1>1
 
 
 THEOREM
     ASSUME
-        ASSUME STATE P, STATE Q, P = Q
-        PROVE P.a = Q.a
+        ASSUME STATE P, STATE Q
+        PROVE P = Q => P.a = Q.a
     PROVE TRUE
 <1>1. ASSUME STATE A, STATE B, A = B
       PROVE A.a = B.a
-    BY A = B, LevelComparison
+    <2>1. A = B => A.a = B.a
+        BY LevelComparison
+    <2> QED BY <2>1, A = B
 <1> QED
 
 ================================================================================

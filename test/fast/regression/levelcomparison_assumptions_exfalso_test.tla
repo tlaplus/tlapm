@@ -8,3 +8,4 @@ THEOREM
 BY LevelComparison
 
 ============================================================
+known: https://github.com/tlaplus/tlapm/issues/338

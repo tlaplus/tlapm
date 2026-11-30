@@ -9,4 +9,3 @@ THEOREM ASSUME NEW d, NEW f PROVE f = d
 BY L, LevelComparison
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/338
