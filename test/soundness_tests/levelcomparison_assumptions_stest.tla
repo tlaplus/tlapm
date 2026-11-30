@@ -12,4 +12,3 @@ THEOREM FALSE
 BY L, LevelComparison
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/338

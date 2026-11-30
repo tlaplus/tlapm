@@ -60,7 +60,13 @@ class level_comparison = object (self : 'self)
         ctx1 <- ctx1_;
         ctx2 <- ctx2_;
         op_mapping <- StringMap.empty;
-        let res = self#expr ctx1_ ctx2_ expr1 expr2 in
+        (* Comparing only the consequent would drop these premises. *)
+        let premise = Deque.find inner_hyps (fun hyp ->
+            match hyp.core with
+            | Fact _ | Fresh (_, _, _, Bounded _) -> true
+            | _ -> false
+        ) in
+        let res = Option.is_none premise && self#expr ctx1_ ctx2_ expr1 expr2 in
         (* ensure that all renamed identifiers are declared
         within the assumptions of the sequent that appears
         as assumption. This ensures that the renaming happens

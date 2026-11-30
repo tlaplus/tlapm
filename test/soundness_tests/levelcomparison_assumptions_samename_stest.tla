@@ -8,4 +8,3 @@ THEOREM ASSUME NEW c PROVE c = 1
 BY L, LevelComparison
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/338
