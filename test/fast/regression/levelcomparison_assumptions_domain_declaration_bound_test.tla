@@ -1,0 +1,11 @@
+---------- MODULE levelcomparison_assumptions_domain_declaration_bound_test ----------
+
+EXTENDS TLAPS
+
+THEOREM
+    ASSUME ASSUME NEW c \in {1} PROVE c = 1,
+           NEW d \in {1}
+    PROVE d = 1
+BY LevelComparison
+
+============================================================

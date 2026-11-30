@@ -106,7 +106,7 @@ THEOREM
     PROVE TRUE
 <1>1. ASSUME STATE A, STATE B, A = B
       PROVE A.a = B.a
-    BY LevelComparison
+    BY A = B, LevelComparison
 <1> QED
 
 ================================================================================
