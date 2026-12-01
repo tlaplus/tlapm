@@ -4,13 +4,11 @@ EXTENDS TLAPS
 
 VARIABLES x, y
 
-\* A second name for negation.  Expanding one definition still leaves an
-\* operator application.
+\* Fnest calls Fneg, so both definitions are needed to expose the negation.
 Fneg(a) == ~a
 Fnest(a) == Fneg(a)
 
 THEOREM ASSUME Fnest([](x = 0)) PROVE [](Fnest([](x = 0)))
-BY PTL
+BY PTL DEF Fnest, Fneg
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/338

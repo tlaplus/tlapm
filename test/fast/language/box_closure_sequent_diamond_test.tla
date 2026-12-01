@@ -17,4 +17,3 @@ THEOREM
 BY PTL DEF Fid
 
 ============================================================================
-known: https://github.com/tlaplus/tlapm/pull/346

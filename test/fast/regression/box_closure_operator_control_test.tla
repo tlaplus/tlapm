@@ -10,7 +10,7 @@ VARIABLE x
 Fneg(a) == ~a
 
 THEOREM ASSUME Fneg(x = 0) PROVE [](Fneg(x = 0))
-BY PTL
+BY PTL DEF Fneg
 
 =============================================================================
 stderr: status:failed

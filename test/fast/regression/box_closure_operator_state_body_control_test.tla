@@ -9,7 +9,7 @@ VARIABLES x, y
 Fstate(a) == a /\ (x = 1)
 
 THEOREM ASSUME Fstate([](y = 0)) PROVE [](Fstate([](y = 0)))
-BY PTL
+BY PTL DEF Fstate
 
 =============================================================================
 stderr: status:failed

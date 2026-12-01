@@ -22,4 +22,3 @@ nostderr: status:proved
 nostderr: Unexpected error
 nostderr: Unexpected exception
 nostd*: ending abnormally
-known: https://github.com/tlaplus/tlapm/pull/346

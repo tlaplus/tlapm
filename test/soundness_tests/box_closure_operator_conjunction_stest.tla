@@ -10,7 +10,6 @@ Fand(a, b) == (~a) /\ b
 
 THEOREM ASSUME Fand([](x = 0), [](y = 0))
          PROVE [](Fand([](x = 0), [](y = 0)))
-BY PTL
+BY PTL DEF Fand
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/338

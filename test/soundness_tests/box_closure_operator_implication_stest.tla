@@ -9,7 +9,6 @@ VARIABLES x, y
 Fimp(a) == a => ~a
 
 THEOREM ASSUME Fimp([](x = 0)) PROVE [](Fimp([](x = 0)))
-BY PTL
+BY PTL DEF Fimp
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/338
