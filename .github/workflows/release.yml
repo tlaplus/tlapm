@@ -63,8 +63,8 @@ jobs:
             matrix:
                 os:
                   - macos-13
-                  - ubuntu-latest
-                  - ubuntu-26.04-arm
+                  - ubuntu-24.04
+                  - ubuntu-24.04-arm
                 ocaml-compiler:
                   - '5.5.2'
         steps:
