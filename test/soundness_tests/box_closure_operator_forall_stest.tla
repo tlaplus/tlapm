@@ -8,7 +8,6 @@ VARIABLES x, y
 Fall(a) == \A b : ~a
 
 THEOREM ASSUME Fall([](x = 0)) PROVE [](Fall([](x = 0)))
-BY PTL
+BY PTL DEF Fall
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/338

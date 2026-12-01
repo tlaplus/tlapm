@@ -15,4 +15,3 @@ THEOREM ASSUME ASSUME NEW c \in x PROVE [](y = 0)
     BY <1>1, PTL
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/338

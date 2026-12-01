@@ -8,7 +8,6 @@ VARIABLES x, y
 Fcase(a) == CASE a -> FALSE [] OTHER -> TRUE
 
 THEOREM ASSUME Fcase([](x = 0)) PROVE [](Fcase([](x = 0)))
-BY PTL
+BY PTL DEF Fcase
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/338

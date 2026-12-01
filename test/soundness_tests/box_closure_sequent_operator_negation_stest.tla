@@ -13,7 +13,6 @@ Fneg(a) == ~a
 THEOREM
     ASSUME ASSUME Fneg(<>(x = 0)) PROVE FALSE
     PROVE [](Fneg(<>(x = 0)) => FALSE)
-BY PTL
+BY PTL DEF Fneg
 
 ============================================================================
-known: https://github.com/tlaplus/tlapm/pull/346

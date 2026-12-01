@@ -12,7 +12,7 @@ RECURSIVE F(_)
 F(a) == a \/ F(a)
 
 THEOREM ASSUME F(x = 0) PROVE [](F(x = 0))
-BY PTL
+BY PTL DEF F
 
 =============================================================================
 result: 3

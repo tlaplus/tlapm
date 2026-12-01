@@ -15,4 +15,3 @@ THEOREM ASSUME ASSUME NEW c \in x PROVE FALSE
     BY <1>1, PTL
 
 ============================================================
-known: https://github.com/tlaplus/tlapm/issues/338

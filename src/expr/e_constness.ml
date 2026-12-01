@@ -43,7 +43,9 @@ class virtual const_visitor = object (self : 'self)
           | None -> is_const sq.active
           | Some (h, cx) -> begin
               let hgood = match h.core with
-                | Fresh (_, _, Constant, _) -> true
+                | Fresh (_, _, Constant, Unbounded) -> true
+                | Fresh (_, _, Constant, Bounded (domain, _)) ->
+                    is_const domain
                 | ( Defn ({core = Operator (_, e)}, _, _, _)
                   | Fact (e, _, _)
                   ) ->

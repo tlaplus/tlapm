@@ -9,7 +9,7 @@ VARIABLE x
 Fdiam(a) == <> (~a)
 
 THEOREM ASSUME Fdiam([](x = 0)) PROVE [](Fdiam([](x = 0)))
-BY PTL
+BY PTL DEF Fdiam
 
 =============================================================================
 stderr: status:failed
