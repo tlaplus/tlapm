@@ -325,7 +325,11 @@ THEOREM Spec => []MutualExclusion
   <2>2. ASSUME NEW self \in P,
                p2(self)
         PROVE  Inv'
-    BY <2>2, Z3T(60) DEF p2, TypeOK, IInv, After, LL
+    <3>1. TypeOK'
+      BY <2>2 DEF p2, TypeOK
+    <3>2. ASSUME NEW i \in P PROVE IInv(i)'
+      BY <2>2, Z3T(60) DEF p2, TypeOK, IInv, After, LL
+    <3>. QED BY <3>1, <3>2
   <2>3. ASSUME NEW self \in P,
                p3(self)
         PROVE  Inv'
