@@ -18,5 +18,3 @@ THEOREM ASSUME <>(\E t \in D(x) : t = 1),
 BY DEF D
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/356

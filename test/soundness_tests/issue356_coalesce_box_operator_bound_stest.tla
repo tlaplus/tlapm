@@ -19,5 +19,3 @@ THEOREM ASSUME [](\A t \in D : t \in S),
 OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/356

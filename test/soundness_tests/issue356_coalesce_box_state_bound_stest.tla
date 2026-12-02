@@ -17,5 +17,3 @@ THEOREM ASSUME [](\A t \in x : t \in S),
 OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/356

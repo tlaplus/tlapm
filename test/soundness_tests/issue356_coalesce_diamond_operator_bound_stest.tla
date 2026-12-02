@@ -18,5 +18,3 @@ THEOREM ASSUME <>(\E t \in D : t = 1),
 OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/356

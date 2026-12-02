@@ -19,5 +19,3 @@ THEOREM ASSUME [](\A t \in D(x) : t \in S),
 BY DEF D
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/356

@@ -15,5 +15,3 @@ THEOREM ASSUME <>(\E a \in {1}, t \in x : t = 1),
 OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/356
