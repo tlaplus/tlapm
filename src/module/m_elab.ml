@@ -507,6 +507,7 @@ not substituted. *)
 let instantiated_actplus cx body =
     (* The first `-+->` in the body, or nothing if there is none. *)
     let found = ref None in
+    let base = Deque.size cx in
     (* Definitions already entered through an `Ix`, so a recursive
     operator is not expanded again. *)
     let entered = ref [] in
@@ -523,6 +524,8 @@ let instantiated_actplus cx body =
                     found := Some e
                 | Ix n -> begin
                     let cx = snd scx in
+                    (* Already visited as a unit of this module. *)
+                    if n <= Deque.size cx - base then () else
                     match Deque.nth ~backwards:true cx (n - 1) with
                     | Some ({core = Defn ({core =
                             Operator (_, body) | Bpragma (_, body, _)},
