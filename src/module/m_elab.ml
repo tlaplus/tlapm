@@ -495,6 +495,72 @@ let rec localize body body_len iname niargs iargs not_complained inst local =
  * straightforward. Do not be awed by its length, but instead try to
  * understand it piece by piece. *)
 
+(* Instantiation does not distribute over `-+->`. See Specifying Systems:
+Section 10.7 (page 156) introduces the operator, Section 16.2.4 (page 314)
+defines it, and Section 17.8 (pages 334--337) gives formula (17.8). Rule 1
+on page 337 replaces each `F -+-> G` by (17.8) before the instance
+substitution, as for `ENABLED` and `\cdot`. That rewrite is not
+implemented. Reject the operator here, once instantiation is about to
+substitute without it, rather than while parsing. A `-+->` that is never
+instantiated is left unchanged. Proofs have already been erased and are
+not substituted. *)
+let instantiated_actplus cx body =
+    (* The first `-+->` in the body, or nothing if there is none. *)
+    let found = ref None in
+    (* Definitions already entered through an `Ix`, so a recursive
+    operator is not expanded again. *)
+    let entered = ref [] in
+    (* Follow an `Ix` into the operator it names, including one defined
+    in an enclosing module. *)
+    let visitor = object (self)
+        inherit [unit] Expr.Visit.iter as super
+        method expr scx e =
+            match !found with
+            | Some _ -> ()
+            | None -> begin match e.core with
+                | Internal Builtin.Actplus
+                | Apply ({core = Internal Builtin.Actplus}, _) ->
+                    found := Some e
+                | Ix n -> begin
+                    let cx = snd scx in
+                    match Deque.nth ~backwards:true cx (n - 1) with
+                    | Some ({core = Defn ({core =
+                            Operator (_, body) | Bpragma (_, body, _)},
+                            _, _, _)} as hyp)
+                      when not (List.exists (fun h -> h == hyp) !entered) ->
+                        entered := hyp :: !entered ;
+                        self#expr ((), Expr.T.cx_front cx n) body
+                    | _ -> ()
+                    end
+                | _ -> super#expr scx e
+                end
+    end in
+    (* Visit definitions, axioms, theorems, and anonymous instances.
+    Skip declarations, submodules, and `USE`/`HIDE`. *)
+    let rec units cx mus =
+        if !found <> None then ()
+        else match mus with
+        | [] -> ()
+        | mu :: mus ->
+            begin match mu.core with
+            | Definition (df, _, _, _) ->
+                ignore (visitor#defn ((), cx) df)
+            | Axiom (_, e) ->
+                visitor#expr ((), cx) e
+            | Theorem (_, sq, _, _, _, _) ->
+                ignore (visitor#sequent ((), cx) sq)
+            | Anoninst (inst, _) ->
+                visitor#instance ((), cx) inst
+            | Constants _ | Recursives _ | Variables _ | Mutate _ | Submod _ ->
+                ()
+            end ;
+            let cx = Deque.append_list cx (M_t.hyps_of_modunit mu) in
+            units cx mus
+    in
+    units cx body ;
+    !found
+
+
 let instantiate
         anon
         (mcx: M_t.modctx)
@@ -530,6 +596,19 @@ let instantiate
     let (_, body) = M_subst.app_modunits (shift cx_shift) body in
     (* lambdify `ENABLED` and `\cdot` *)
     let body = lambdify_enabled_cdot cx body in
+    begin match instantiated_actplus cx body with
+    | None -> ()
+    | Some e ->
+        Errors.fatal ~at:e
+            "Cannot instantiate module %s because it uses -+-> here. \
+             Substituting into -+-> does not preserve its meaning. \
+             Specifying Systems, Section 17.8, requires replacing it by \
+             formula (17.8) before substitution, and TLAPM does not \
+             implement that rewrite. Replace this -+-> by formula (17.8) \
+             in the instantiated module, or avoid instantiating a module \
+             that uses -+->."
+            instance.core.inst_mod
+    end ;
     (* apply the substitution *)
     let body = apply_subst [] 0 subst body in
     let niargs = List.length inst.core.inst_args in
