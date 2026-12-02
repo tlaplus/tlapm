@@ -1,4 +1,4 @@
-------------- MODULE issue320_instantiated_actplus_stest --------------
+------------- MODULE issue320_instantiated_actplus_test --------------
 
 \* https://github.com/tlaplus/tlapm/issues/320
 \* Instantiation does not distribute over -+-> (Specifying Systems,
@@ -22,4 +22,7 @@ THEOREM I!P <=> (<>(z # z) -+-> FALSE)
 BY PTL DEF I!P
 
 ==============================================================================
-known: https://github.com/tlaplus/tlapm/issues/320
+result: 0
+stderr: Cannot instantiate module Inner because it uses -\+->
+nostderr: status:proved
+nostderr: ending abnormally

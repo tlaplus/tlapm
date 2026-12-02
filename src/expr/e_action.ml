@@ -899,7 +899,11 @@ class lambdify_action_operators =
     Lambdification before substitutions performed by instantiation is
     described in [1] for defining the meaning of instantiation
     (in particular of `ENABLED`, `\cdot`, and `-+->`
-    when instantiating a module).
+    when instantiating a module). `-+->` is introduced in Section 10.7
+    (page 156), defined in Section 16.2.4 (page 314), and replaced by
+    formula (17.8) before substitution (Section 17.8, page 337).
+    `Module.Elab` rejects that operator instead of performing the
+    replacement.
 
     The step that was shifting of indices, and the introduction of quantifiers
     need not be performed in one graph traversal. The shifting of indices is
