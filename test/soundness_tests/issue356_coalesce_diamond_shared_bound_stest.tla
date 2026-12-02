@@ -15,5 +15,3 @@ THEOREM ASSUME <>(\E t, u \in x : t = 1),
 OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/356

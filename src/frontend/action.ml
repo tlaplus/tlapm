@@ -172,7 +172,7 @@ let prime_commuter =
   end
 
 (* Box commuter:
-  * Box should be computed over /\ and the two foralls
+  * Box commutes with conjunctions and universal quantifiers with constant-level domains
   * Box should be cancelled over constant expressions
   * *)
 let box_commuter =
@@ -185,15 +185,19 @@ let box_commuter =
       else match e.core with
       (* Conjunctions *)
       | Apply ({core = Internal Builtin.Conj}, _)
-      (* Universal quantifiers *)
-      | Quant (Forall, _,_)
       | Tquant (Forall, _,_) ->
+          super#expr scx e
+      (* The generic visitor also visits domains. Keep the whole quantifier
+         boxed if a domain is not constant-level, rather than applying [] to it. *)
+      | Quant (Forall, bounds, _) when List.for_all (function
+          | _, _, Domain dom -> Expr.Levels.get_level dom = 0
+          | _, _, (No_domain | Ditto) -> true) bounds ->
           super#expr scx e
       | _ -> box e
   end
 
 (* Diamond commuter:
-  * Dia should be computed over \/ and the two exists
+  * Diamond commutes with disjunctions and existential quantifiers with constant-level domains
   * Dia should be cancelled over constant expressions
   * *)
 let dia_commuter =
@@ -206,9 +210,12 @@ let dia_commuter =
       else match e.core with
       (* Disjunctions *)
       | Apply ({core = Internal Builtin.Disj}, _)
-      (* Existential quantifiers *)
-      | Quant (Exists, _,_)
       | Tquant (Exists, _,_) ->
+          super#expr scx e
+      (* As with [], only descend when all domains are constant-level. *)
+      | Quant (Exists, bounds, _) when List.for_all (function
+          | _, _, Domain dom -> Expr.Levels.get_level dom = 0
+          | _, _, (No_domain | Ditto) -> true) bounds ->
           super#expr scx e
       | _ -> dia e
   end
