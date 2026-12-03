@@ -31,6 +31,7 @@ VARIABLES x, y
 ----------------------|||
 
 (source_file (module (header_line) name: (identifier) (header_line)
+  (extends (identifier_ref))
   (operator_definition name: (identifier) (def_eq) definition:
     (finite_set_literal
       (bound_infix_op lhs: (identifier_ref) symbol: (in) rhs: (nat_number_set))

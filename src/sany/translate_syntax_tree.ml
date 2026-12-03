@@ -278,6 +278,7 @@ let as_specific_name (shape : op_shape) (id : string) : ts_node =
   | "FALSE" -> leaf_node "boolean"
   | "TRUE" -> leaf_node "boolean"
   | "STRING" -> leaf_node "string_set"
+  | "BOOLEAN" -> leaf_node "boolean_set"
   | _ -> leaf_node (
       match shape with
       | Declaration -> "identifier"

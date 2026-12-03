@@ -162,7 +162,6 @@ let expect_tree_comparison_failure (test : syntax_test) : bool =
   | Tlapm -> [
     (* TLAPM appears to simply return an empty set here? *)
     (* https://github.com/tlaplus/tlapm/issues/235 *)
-    "Mistaken Set Filter Test";
     "Mistaken Set Filter Tuples Test";
   ]
   | Sany -> []
