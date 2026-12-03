@@ -15,5 +15,3 @@ THEOREM ASSUME x = 1, F(1) PROVE F(x)
 <1> QED OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355
