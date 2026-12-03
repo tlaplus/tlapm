@@ -1201,7 +1201,8 @@ let normalize_expr ob =
     let expr: Expr.T.expr =
         let expr = expr_from_obl ob in
         let cx = Deque.empty in
-        Expr.Elab.normalize cx expr in
+        let expr = Expr.Elab.normalize cx expr in
+        Expr.Levels.rm_expr_level cx expr in
     let ob = obl_from_expr expr ob in
     print_obl_and_msg ob "Proof obligation after `Expr.Elab.normalize`:\n";
     ob

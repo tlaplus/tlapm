@@ -13,4 +13,3 @@ PROVE  LET D(u) == T(u) IN D(x) => D(1)
 <1> QED OBVIOUS
 
 =============================================================================
-known: https://github.com/tlaplus/tlapm/issues/355
