@@ -74,7 +74,7 @@ class compute_substitutivity_array = object (self: 'self)
                 let n_args = List.length args in
                 List.iteri
                     (fun i arg ->
-                        let scope = get_substitutive_arg op (n_args - 1 - i) in
+                        let scope = scope && get_substitutive_arg op (n_args - 1 - i) in
                         let s = (scope, index, r) in
                         self#expr (s, cx) arg)
                     args

@@ -18,5 +18,3 @@ THEOREM ASSUME x = 1 PROVE D(x)
 <1> QED BY D1
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355
