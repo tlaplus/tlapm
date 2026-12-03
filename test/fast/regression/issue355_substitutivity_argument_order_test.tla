@@ -16,5 +16,3 @@ THEOREM ASSUME x = 1, B(1, x) PROVE B(1, 1)
 <1> QED OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355

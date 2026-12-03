@@ -17,5 +17,3 @@ THEOREM ASSUME x = 1 PROVE B(x, 1)
 <1> QED BY B11
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355
