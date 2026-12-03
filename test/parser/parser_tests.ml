@@ -91,6 +91,18 @@ let expect_parse_failure (test : syntax_test) : bool =
     (* https://github.com/tlaplus/tlaplus/issues/616 *)
     "Invalid Use of LOCAL in LET/IN";
     "Invalid Use of LOCAL in Proof";
+
+    (* Syntactically valid, but SANY also checks levels and rejects them
+       with a level error *)
+    "Precedence / parentheses disambiguate: ([] A) = B";
+    "Precedence / parentheses disambiguate: (UNCHANGED A)'";
+    "Precedence / parentheses disambiguate: UNCHANGED (A')";
+    "Precedence / parentheses disambiguate: ([] A)'";
+    "Precedence / parentheses disambiguate: [] (A')";
+    "Precedence / parentheses disambiguate: (<> A)'";
+    "Precedence / parentheses disambiguate: <> (A')";
+    "Precedence / unambiguous expressions: A''";
+    "Precedence / postfix chains: A''";
   ]
 
 (** Names of tests that are unable to match the expected output tree, but not
@@ -152,6 +164,40 @@ let expect_tree_comparison_failure (test : syntax_test) : bool =
   ]
   | Sany -> []
 
+(** Module declaring the identifiers and user-definable operators used by the
+    accept, equiv and error-with-diagnostic tests, which are not otherwise
+    declared. TLAPM's parser does not need them, but SANY also performs
+    semantic analysis and rejects undeclared names.
+*)
+let sany_prelude = {|
+---- MODULE SanyTestPrelude ----
+EXTENDS Integers
+CONSTANTS A, B, C, D
+a $ b == 0
+a $$ b == 0
+a %% b == 0
+a ++ b == 0
+a / b == 0
+a ^+ == 0
+a ^* == 0
+a \o b == 0
+====
+|}
+
+(** With the SANY backend, make the module in the given input extend
+    {!sany_prelude}, and append the latter. Leave the input untouched with the
+    TLAPM backend, or if it has no line after its module header.
+    @param input The TLA+ input of the test.
+    @return The input to give to the parser.
+*)
+let with_sany_prelude (input : string) : string =
+  match !Tlapm_lib__Params.parser_backend, String.index_opt input '\n' with
+  | Tlapm, _ | Sany, None -> input
+  | Sany, Some i ->
+     let header = String.sub input 0 (i + 1) in
+     let rest = String.sub input (i + 1) (String.length input - i - 1) in
+     header ^ "EXTENDS SanyTestPrelude\n" ^ rest ^ "\n" ^ sany_prelude
+
 open OUnit2;;
 
 (** Check that printing produces parseable text, preserves expression structure
@@ -199,12 +245,26 @@ let check_roundtrip input =
 let run_test test _ =
   skip_if test.skip "Test has skip attribute";
   match test.test with
-  | Roundtrip_test input -> check_roundtrip input
-  | Accept_test input ->
-    assert_bool "Expected parse success" (Option.is_some (module_of_string input))
+  | Roundtrip_test input ->
+    skip_if (!Tlapm_lib__Params.parser_backend = Sany)
+      "Round-trip tests check TLAPM's printer, not the parser";
+    check_roundtrip input
+  | Accept_test input -> (
+    let b = expect_parse_failure test in
+    match parse (with_sany_prelude input) with
+    | None ->
+       let msg = Printf.sprintf "Expected parse success, got: %S" !last_parse_error in
+       assert_bool msg b
+    | Some _ -> assert_bool "Expected accept test to fail" (not b)
+  )
   | Equiv_test input -> (
     let open Property in
-    match module_of_string input with
+    let b = expect_parse_failure test in
+    match parse (with_sany_prelude input) with
+    | None ->
+       let msg = Printf.sprintf "Expected parse success, got: %S" !last_parse_error in
+       assert_bool msg b
+    | Some _ when b -> assert_failure "Expected equiv test to fail"
     | Some {core = {Module.T.body = [actual; reference]; _}; _} ->
       let body name u = match u.core with
         | Module.T.Definition ({core = Expr.T.Operator (n, e); _}, _, _, _)
@@ -217,13 +277,19 @@ let run_test test _ =
   )
   | Error_test (input, Some expected) -> (
     Errors.reset ();
-    assert_bool "Expected parse failure" (Option.is_none (module_of_string input));
-    let actual = Option.value ~default:"" !Errors.msg in
-    let matches =
-      try ignore (Str.search_forward (Str.regexp_string expected) actual 0); true
-      with Not_found -> false
-    in
-    assert_bool (Printf.sprintf "Expected diagnostic containing %S, got %S" expected actual) matches
+    let input = with_sany_prelude input in
+    match !Tlapm_lib__Params.parser_backend with
+    | Sany ->
+      (* The expected diagnostic is TLAPM's; only check that SANY fails. *)
+      assert_bool "Expected parse failure" (Option.is_none (parse input))
+    | Tlapm ->
+      assert_bool "Expected parse failure" (Option.is_none (module_of_string input));
+      let actual = Option.value ~default:"" !Errors.msg in
+      let matches =
+        try ignore (Str.search_forward (Str.regexp_string expected) actual 0); true
+        with Not_found -> false
+      in
+      assert_bool (Printf.sprintf "Expected diagnostic containing %S, got %S" expected actual) matches
   )
   | Error_test (input, None) -> (
     let b = expect_parse_failure test in
