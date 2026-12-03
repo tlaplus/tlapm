@@ -15,5 +15,3 @@ THEOREM ASSUME x = 1, Ap(LAMBDA y : <><<x' = 0>>_y, x)
 <1> QED OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355

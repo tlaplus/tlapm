@@ -24,5 +24,3 @@ THEOREM NestedHigherOrder ==
 <1> QED BY <1>2 DEF Outer, H
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355

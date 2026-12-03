@@ -18,5 +18,3 @@ THEOREM ASSUME x = 1, Mix(L, T, x) PROVE Mix(L, T, 1)
 <1> QED OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355

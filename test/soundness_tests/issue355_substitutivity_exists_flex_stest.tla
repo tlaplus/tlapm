@@ -19,5 +19,3 @@ THEOREM x \in S => \E t \in S : Ap(LAMBDA y : [](x = y), t)
 <1> QED BY ApXX
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355

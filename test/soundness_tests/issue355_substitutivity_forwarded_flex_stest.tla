@@ -22,5 +22,3 @@ THEOREM ASSUME x = 1 PROVE Wrap(LAMBDA y : [](x = y), 1)
 <1> QED BY WrapXX, WrapDef, WrapX
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355

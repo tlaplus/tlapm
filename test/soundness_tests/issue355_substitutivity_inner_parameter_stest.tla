@@ -15,5 +15,3 @@ THEOREM ASSUME x = 1, Two(T, LAMBDA b : b, x) PROVE Two(T, LAMBDA b : b, 1)
 <1> QED OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355

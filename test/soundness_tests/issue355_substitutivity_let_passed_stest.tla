@@ -16,5 +16,3 @@ THEOREM ASSUME x = 1, OuterLet(T, x) PROVE OuterLet(T, 1)
 <1> QED OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355

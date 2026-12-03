@@ -2,9 +2,8 @@
 
 \* Distance(o) == Sum(DistFun(o)) in the FiniteMonotonic CRDT proof.
 \* Dist reads a variable, and Pass sends its argument to an operator
-\* parameter, so that argument is not substitutive. Expanding Distance
-\* under a prime leaves an application of the primed operator for
-\* coalescing to print. The equality holds.
+\* parameter, so that argument is not substitutive. Expanding Pass too
+\* reduces the goal to Dist(c)' = Dist(c)'.
 
 EXTENDS TLAPS
 
@@ -15,6 +14,6 @@ Pass(F(_), a) == F(a)
 Distance(y) == Pass(LAMBDA z : z, Dist(y))
 
 THEOREM ASSUME NEW CONSTANT c PROVE Distance(c)' = Distance(c)'
-BY DEF Distance
+BY DEF Distance, Pass
 
 =============================================================================

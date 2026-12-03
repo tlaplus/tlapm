@@ -21,5 +21,3 @@ THEOREM ASSUME x = 1 PROVE Ap(LAMBDA y : [](x = y), 1)
 <1> QED BY ApXX, ApDef, ApX
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355
