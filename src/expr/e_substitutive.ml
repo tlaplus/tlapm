@@ -67,7 +67,7 @@ class compute_substitutivity_array = object (self: 'self)
             let s = (scope, index, r) in
             self#expr (s, cx) e1;
             self#expr (s, cx) e2
-        | Apply ({core=Ix n}, args) ->
+        | Apply ({core=Ix n} as op, args) ->
             let hyp = E_t.get_val_from_id cx n in
             begin match hyp.core with
             | Defn ({core = Operator _} as op, _, _, _) ->
@@ -78,6 +78,11 @@ class compute_substitutivity_array = object (self: 'self)
                         let s = (scope, index, r) in
                         self#expr (s, cx) arg)
                     args
+            | Fresh (_, Shape_op _, Unknown, _) ->
+                (* A parameter has no substitutivity of its own. *)
+                self#expr scx op;
+                let s = (false, index, r) in
+                List.iter (fun arg -> self#expr (s, cx) arg) args
             | _ -> super#expr scx e
             end
         | Tquant (_, ls, _) ->

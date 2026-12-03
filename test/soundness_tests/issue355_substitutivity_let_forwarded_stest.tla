@@ -17,5 +17,3 @@ THEOREM ASSUME x = 1, Deep(T, x) PROVE Deep(T, 1)
 <1> QED OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355

@@ -15,5 +15,3 @@ THEOREM ASSUME x = 1, Cap(T, x) PROVE Cap(T, 1)
 <1> QED OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355

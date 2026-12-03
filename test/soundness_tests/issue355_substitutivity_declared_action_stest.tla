@@ -15,5 +15,3 @@ THEOREM ASSUME NEW ACTION A(_), x = 1, Ap(LAMBDA y : A(y), x)
 <1> QED OBVIOUS
 
 =============================================================================
-
-known: https://github.com/tlaplus/tlapm/issues/355
