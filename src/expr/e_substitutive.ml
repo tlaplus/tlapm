@@ -71,9 +71,10 @@ class compute_substitutivity_array = object (self: 'self)
             let hyp = E_t.get_val_from_id cx n in
             begin match hyp.core with
             | Defn ({core = Operator _} as op, _, _, _) ->
+                let n_args = List.length args in
                 List.iteri
                     (fun i arg ->
-                        let scope = get_substitutive_arg op i in
+                        let scope = get_substitutive_arg op (n_args - 1 - i) in
                         let s = (scope, index, r) in
                         self#expr (s, cx) arg)
                     args
