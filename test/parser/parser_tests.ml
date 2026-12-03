@@ -29,7 +29,9 @@ let parse (input : string) : Module.T.mule option =
     @return Whether the test is expected to fail.
 *)
 let expect_parse_failure (test : syntax_test) : bool =
-  List.mem test.info.name [
+  List.mem test.info.name @@
+  match !Tlapm_lib__Params.parser_backend with
+  | Tlapm -> [
 
     (* https://github.com/tlaplus/tlapm/issues/54#issuecomment-2435515180 *)
     "RECURSIVE inside LET/IN";
@@ -82,6 +84,7 @@ let expect_parse_failure (test : syntax_test) : bool =
     "Nonfix Submodule Excl (GH tlaplus/tlaplus #GH884)";
     "Nonfix Double Exclamation Operator (GH TSTLA #GH97, GH tlaplus/tlaplus #884)";
   ]
+  | Sany -> []
 
 (** Names of tests that are unable to match the expected output tree, but not
     because of a bug; instead, the TLAPM syntax tree doesn't contain the
@@ -91,7 +94,9 @@ let expect_parse_failure (test : syntax_test) : bool =
     @return Whether the test should skip the tree comparison phase.
 *)
 let should_skip_tree_comparison (test : syntax_test) : bool =
-  List.mem test.info.name [
+  List.mem test.info.name @@
+  match !Tlapm_lib__Params.parser_backend with
+  | Tlapm -> [
     (* In TLAPM's ASSUME/PROVE parsing, NEW identifiers with unspecified 
        level are by default Constant instead of Unknown *)
     "Assume/Prove With New Identifier of Unspecified Level";
@@ -122,6 +127,7 @@ let should_skip_tree_comparison (test : syntax_test) : bool =
     (* TLAPM does not distinguish between <=> and \equiv *)
     "IFF Disambiguation"
   ]
+  | Sany -> []
 
 (** Names of tests that are expected to fail the tree comparison phase due to
     bugs in TLAPM's syntax parser.
@@ -129,12 +135,15 @@ let should_skip_tree_comparison (test : syntax_test) : bool =
     @return Whether the test is expected to fail the tree comparison phase.
 *)
 let expect_tree_comparison_failure (test : syntax_test) : bool =
-  List.mem test.info.name [
+  List.mem test.info.name @@
+  match !Tlapm_lib__Params.parser_backend with
+  | Tlapm -> [
     (* TLAPM appears to simply return an empty set here? *)
     (* https://github.com/tlaplus/tlapm/issues/235 *)
     "Mistaken Set Filter Test";
     "Mistaken Set Filter Tuples Test";
   ]
+  | Sany -> []
 
 open OUnit2;;
 
