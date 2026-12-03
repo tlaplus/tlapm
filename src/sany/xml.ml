@@ -177,10 +177,15 @@ let extract_inline_definition_opt (node, children : node * tree list) : (node * 
   | Node ("definition", [Node ("TheoremDefRef", [Node ("UID", [IValue uid])])]) :: children -> (node, Some uid, children);
   | _ -> (node, None, children)
 
+(** Text of a node holding digits, which may not fit OCaml's native int
+    (e.g. long radix-prefixed numerals, tlaplus/tlaplus#1419). *)
+let text_of_int_value : tree -> string option = function
+  | IValue v -> Some (string_of_int v)
+  | SValue v -> Some v
+  | Node _ -> None
+
 type decimal_node = {
   node : node;
-  mantissa : int;
-  exponent : int;
   integralPart : string;
   fractionalPart : string
 }
@@ -189,20 +194,13 @@ type decimal_node = {
 let xml_to_decimal_node (children : tree list) : decimal_node =
   match extract_inline_node children with
   | node, [
-      Node ("mantissa", [IValue mantissa]);
-      Node ("exponent", [IValue exponent]);
+      Node ("mantissa", [_]);
+      Node ("exponent", [_]);
       Node ("integralPart", [integralPart]);
       Node ("fractionalPart", [fractionalPart]);
     ] -> (
-      (* Keep the digits as written: the fractional part of 1.05 is "05". *)
-      let text = function
-        | IValue n -> Some (string_of_int n)
-        | SValue s -> Some s
-        | Node _ -> None
-      in
-      match text integralPart, text fractionalPart with
-      | Some integralPart, Some fractionalPart ->
-        { node; mantissa; exponent; integralPart; fractionalPart }
+      match text_of_int_value integralPart, text_of_int_value fractionalPart with
+      | Some integralPart, Some fractionalPart -> { node; integralPart; fractionalPart }
       | _ -> ls_conversion_failure __FUNCTION__ children
     )
   | _ -> ls_conversion_failure __FUNCTION__ children
@@ -213,9 +211,13 @@ type 'a literal = {
 }
 [@@deriving show]
 
-let xml_to_numeral_node (children : tree list) : int literal =
+let xml_to_numeral_node (children : tree list) : string literal =
   match extract_inline_node children with
-  | node, [Node ("IntValue", [IValue value])] -> {node; value}
+  | node, [Node ("IntValue", [v])] -> (
+      match text_of_int_value v with
+      | Some value -> {node; value}
+      | None -> ls_conversion_failure __FUNCTION__ children
+    )
   | _ -> ls_conversion_failure __FUNCTION__ children
 
 let xml_to_string_node (children : tree list) : string literal =
@@ -341,7 +343,7 @@ and expression =
   | DecimalNode of decimal_node
   | LabelNode of label_node
   | LetInNode of let_in_node
-  | NumeralNode of int literal
+  | NumeralNode of string literal
   | OpApplNode of op_appl_node
   | StringNode of string literal
   | SubstInNode of subst_in_node
