@@ -14,4 +14,3 @@ THEOREM ~(first # second /\ x # first /\ x # second
 BY SMT
 
 =================================================================
-known: https://github.com/tlaplus/tlapm/issues/310
