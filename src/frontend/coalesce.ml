@@ -64,7 +64,7 @@ let indexed_args args =
     List.mapi (fun i x -> (n - i, x)) args
 
 
-let coalesce_operator cx op args =
+let operator_key op args =
     let nm = match op.core with
         | Operator (nm, _) -> nm
         | _ -> failwith "expected operator" in
@@ -79,8 +79,11 @@ let coalesce_operator cx op args =
             arg in
         List.map map_fun (indexed_args args) in
     let op_ = Opaque nm.core @@ nm in
-    let expr_ = Apply (op_, args) @@ op in
-    coalesce cx expr_
+    Apply (op_, args) @@ op
+
+
+let coalesce_operator cx op args =
+    coalesce cx (operator_key op args)
 
 
 let coalesce_apply cx expr =
