@@ -32,12 +32,28 @@ let string_to_base32 s =
     Base32.encode_string ~pad:false (Digest.string s)
 
 
-(* to fix it to use Ix instead of variable names *)
-let crypthash scx cx e =
+let crypthash hyps cx e =
+    let outer_depth = Deque.size hyps in
+    let visitor = object
+        inherit [unit] Expr.Visit.map as super
+
+        method expr ((_, cx) as scx) e = match e.core with
+            | Ix n when n > 0 && n <= Deque.size cx ->
+                let position = Deque.size cx - n in
+                (* Bound indices are relative to their local scope. Positions
+                   of surrounding declarations survive added hypotheses. *)
+                let name =
+                    if position >= outer_depth then Printf.sprintf "\000bound%d" n
+                    else Printf.sprintf "\000free%d:%s" position
+                        (hyp_name (get_val_from_id cx n)) in
+                Opaque name @@ e
+            | _ -> super#expr scx e
+    end in
+    let e = visitor#expr ((), hyps) e in
     let s =
         let b = Buffer.create 10 in
         let fmt = Format.formatter_of_buffer b in
-        Expr.Fmt.pp_print_expr (scx, cx) fmt e ;
+        Expr.Fmt.pp_print_expr (hyps, cx) fmt e ;
         Format.pp_print_flush fmt () ;
         Buffer.contents b
     in

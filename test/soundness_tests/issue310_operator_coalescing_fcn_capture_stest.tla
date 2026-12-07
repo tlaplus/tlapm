@@ -17,4 +17,3 @@ THEOREM FunctionCapture ==
 BY SMT DEF PFunction, QFunction
 
 =================================================================
-known: https://github.com/tlaplus/tlapm/issues/310

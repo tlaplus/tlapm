@@ -17,4 +17,3 @@ THEOREM SetStCapture ==
 BY SMT DEF PSetSt, QSetSt
 
 =================================================================
-known: https://github.com/tlaplus/tlapm/issues/310

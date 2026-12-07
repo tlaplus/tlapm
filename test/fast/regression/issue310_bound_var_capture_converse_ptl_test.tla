@@ -19,3 +19,4 @@ nostderr: status:failed
 nostderr: Unexpected error
 nostderr: Unexpected exception
 nostd*: ending abnormally
+known: https://github.com/tlaplus/tlapm/issues/310

@@ -17,4 +17,3 @@ THEOREM PrimeCapture ==
 BY SMT DEF P, Q
 
 =================================================================
-known: https://github.com/tlaplus/tlapm/issues/310

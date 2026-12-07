@@ -13,4 +13,3 @@ THEOREM (\E a : \A b : ENABLED (x = a /\ x' = b))
 BY SMT
 
 ======================================================================
-known: https://github.com/tlaplus/tlapm/issues/310

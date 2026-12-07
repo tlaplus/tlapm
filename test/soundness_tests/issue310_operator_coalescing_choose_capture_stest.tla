@@ -17,4 +17,3 @@ THEOREM ChooseCapture ==
 BY SMT DEF PChoose, QChoose
 
 =================================================================
-known: https://github.com/tlaplus/tlapm/issues/310

@@ -18,4 +18,3 @@ THEOREM ASSUME NEW k PROVE []Q => [](P(k))
 BY PTL DEF P, Q
 
 ====================================================================
-known: https://github.com/tlaplus/tlapm/issues/310

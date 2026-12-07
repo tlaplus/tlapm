@@ -17,4 +17,3 @@ THEOREM UniversalCapture ==
 BY SMT DEF PAll, QAll
 
 =================================================================
-known: https://github.com/tlaplus/tlapm/issues/310
