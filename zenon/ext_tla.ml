@@ -159,9 +159,9 @@ let field_trivially_notin rtype (lbl, e) =
 ;;
 
 let newnodes_prop e g =
-  let mknode prio name args branches =
+  let mknode ?(premise = e) prio name args branches =
     [ Node {
-      nconc = [e];
+      nconc = [premise];
       nrule = Ext ("tla", name, args);
       nprio = prio;
       ngoal = g;
@@ -510,7 +510,7 @@ let newnodes_prop e g =
           let h = enot (eall (x, "", eequiv (eapp ("TLA.in", [x; s1]),
                                              eapp ("TLA.in", [x; s2]))))
           in
-          mknode (Inst h) "notsetequal" [eneq; h; s1; s2] [| [h] |]
+          mknode ~premise:eneq (Inst h) "notsetequal" [eneq; h; s1; s2] [| [h] |]
        | _ -> assert false
      in List.flatten (List.map f (Index.find_neq s))
 
