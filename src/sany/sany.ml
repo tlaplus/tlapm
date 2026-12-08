@@ -1234,6 +1234,8 @@ and convert_theorem_node (uid : int) (previous_proof_level : int) (thm : Xml.the
 and convert_assume_prove (ap : Xml.assume_prove_node) : sequent =
   let convert_hypothesis (hypothesis : Xml.assumption_kind) : Expr.T.hyp =
     match hypothesis with
+    | Expression (LabelNode ({parameters = []; _} as label)) ->
+      Fact (convert_label ~in_assumption:true label, Visible, NotSet) |> attach_props ap.node
     | Expression expr -> Fact (convert_expression expr, Visible, NotSet) |> attach_props ap.node
     | NewSymbol ns ->
       let symbol = resolve_op_decl_node ns.node ns.symbol_ref in
@@ -1272,13 +1274,15 @@ and convert_sequent (seq : Xml.expr_or_assume_prove) : sequent =
     treats labels as parentheses subtypes.
     TODO: Determine whether labels should be able to handle operators here.
 *)
-and convert_label (label : Xml.label_node) : Expr.T.expr = (
+and convert_label ?(in_assumption = false) (label : Xml.label_node) : Expr.T.expr = (
   let mk_arg (param : Xml.formal_param_node) : hint =
     match param.arity with
     | 0 -> attach_props param.node param.name
     | _ -> conversion_failure "TLAPM cannot handle operators as label arguments" param.node.location
   in let parameters = List.map (resolve_formal_param_node label.node) label.parameters |> List.map mk_arg in
-  let lbl = Nlabel (label.name, parameters) |> attach_props label.node in
+  (* TLAPM's parser makes labels of assumptions indexed labels *)
+  let lbl = (if in_assumption then Xlabel (label.name, []) else Nlabel (label.name, parameters))
+    |> attach_props label.node in
   match label.body with
   | Expression expr -> Parens (convert_expression expr, lbl)
   | AssumeProveLike AssumeProveNode ap -> Parens (Sequent (convert_assume_prove ap) |> attach_props ap.node, lbl)
