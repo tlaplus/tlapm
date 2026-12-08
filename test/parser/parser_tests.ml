@@ -124,6 +124,16 @@ let expect_parse_failure (test : syntax_test) : bool =
     "Precedence / parentheses disambiguate: <> (A')";
     "Precedence / unambiguous expressions: A''";
     "Precedence / postfix chains: A''";
+
+    (* Syntactically valid, but SANY's semantic analysis rejects them:
+       unknown operator, nonexistent operand, <*> or <+> used for a named
+       step, missing module, modules neither extended nor instantiated *)
+    "Subexpression Tree Navigation";
+    "Proof Step ID Subexpression Tree Navigation";
+    "Implicit Proof Steps With Names";
+    "Plus Proof Step With Name";
+    "Proof with INSTANCE step type";
+    "Proof by Module References";
   ]
 
 (** Names of tests that are unable to match the expected output tree, but not
