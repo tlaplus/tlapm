@@ -200,6 +200,35 @@ let with_sany_prelude (input : string) : string =
      let rest = String.sub input (i + 1) (String.length input - i - 1) in
      header ^ "EXTENDS SanyTestPrelude\n" ^ rest ^ "\n" ^ sany_prelude
 
+(** With the SANY backend, rewrite the expected tree into the form that the
+    SANY import produces, since SANY's semantic tree does not keep some
+    syntactic details:
+    - parentheses are omitted;
+    - each declared name gets its own CONSTANT or VARIABLE declaration;
+    - EXCEPT subscripts that are string literals become record fields
+      ([!["a"]] is the same as [!.a]).
+    Leave the tree untouched with the TLAPM backend.
+    @param tree The expected tree of the test.
+    @return The tree to compare with the parser output.
+*)
+let normalize_expected_tree (tree : Sexplib.Sexp.t) : Sexplib.Sexp.t =
+  let open Sexplib.Sexp in
+  let split_declaration = function
+    | List (Atom ("constant_declaration" | "variable_declaration" as kind) :: names) ->
+       List.map (fun name -> List [Atom kind; name]) names
+    | node -> [node]
+  in
+  let rec normalize = function
+    | List [Atom "parentheses"; node] -> normalize node
+    | List [Atom "except_update_fn_appl"; List [Atom "string"]] ->
+       List [Atom "except_update_record_field"; List [Atom "identifier_ref"]]
+    | List nodes -> List (List.concat_map split_declaration (List.map normalize nodes))
+    | Atom _ as atom -> atom
+  in
+  match !Tlapm_lib__Params.parser_backend with
+  | Tlapm -> tree
+  | Sany -> normalize tree
+
 open OUnit2;;
 
 (** Check that printing produces parseable text, preserves expression structure
@@ -310,6 +339,7 @@ let run_test test _ =
         let open Tlapm_lib__Sany in
         let open Sexplib in
         let actual = module_to_sexp tlapm_output in
+        let expected = normalize_expected_tree expected in
         let b = expect_tree_comparison_failure test in
         if Sexp.equal expected actual
         then assert_bool "Expected parse test to fail" (not b)
