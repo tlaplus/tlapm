@@ -53,12 +53,20 @@ type tree =
     representation defined above. If SANY's XML output format is ever changed
     to make use of attributes or namespaces, this function and the tree type
     will both need to be updated accordingly.
+
+    Text is only turned into an [IValue] if it is the canonical writing of
+    that integer, so that no information is lost: for example "05" (the
+    fractional part of 1.05, or a string literal) stays an [SValue].
 *)
 let str_to_xml (xml_str: string) : (tree, (string option * string)) result =
   try
     let xml = Xmlm.make_input (`String (0, xml_str)) in
     let el (((_namespace, name), _attributes) : tag) (children : tree list) = Node (name, children) in
-    let data (s : string) = match int_of_string_opt s with | Some n -> IValue n | None -> SValue s in
+    let data (s : string) =
+      match int_of_string_opt s with
+      | Some n when string_of_int n = s -> IValue n
+      | _ -> SValue s
+    in
     let _, tree = Xmlm.input_doc_tree ~el ~data xml in Ok tree
   with Xmlm.Error ((line, column), err) ->
     Error (Some (Printf.sprintf "Line: %d, Column: %d" line column), "XML parsing failed: " ^ Xmlm.error_message err)
@@ -173,8 +181,8 @@ type decimal_node = {
   node : node;
   mantissa : int;
   exponent : int;
-  integralPart : int;
-  fractionalPart : int
+  integralPart : string;
+  fractionalPart : string
 }
 [@@deriving show]
 
@@ -183,15 +191,20 @@ let xml_to_decimal_node (children : tree list) : decimal_node =
   | node, [
       Node ("mantissa", [IValue mantissa]);
       Node ("exponent", [IValue exponent]);
-      Node ("integralPart", [IValue integralPart]);
-      Node ("fractionalPart", [IValue fractionalPart]);
-    ] -> {
-      node;
-      mantissa;
-      exponent;
-      integralPart;
-      fractionalPart;
-    }
+      Node ("integralPart", [integralPart]);
+      Node ("fractionalPart", [fractionalPart]);
+    ] -> (
+      (* Keep the digits as written: the fractional part of 1.05 is "05". *)
+      let text = function
+        | IValue n -> Some (string_of_int n)
+        | SValue s -> Some s
+        | Node _ -> None
+      in
+      match text integralPart, text fractionalPart with
+      | Some integralPart, Some fractionalPart ->
+        { node; mantissa; exponent; integralPart; fractionalPart }
+      | _ -> ls_conversion_failure __FUNCTION__ children
+    )
   | _ -> ls_conversion_failure __FUNCTION__ children
 
 type 'a literal = {
@@ -213,6 +226,37 @@ let xml_to_string_node (children : tree list) : string literal =
   (* Sometimes strings can accidentally be converted into integers! *)
   | node, [Node ("StringValue", [IValue value])] -> {node; value = Int.to_string value}
   | node, _ -> ls_conversion_failure __FUNCTION__ children
+
+let%test_module "SANY XML numbers and strings" = (module struct
+  let parse (xml : string) : tree =
+    match str_to_xml xml with
+    | Ok tree -> tree
+    | Error (_, msg) -> failwith msg
+
+  let%test "leading zeros of a decimal's fractional part are kept" =
+    match parse
+      "<DecimalNode><mantissa>105</mantissa><exponent>-2</exponent>\
+       <integralPart>1</integralPart><fractionalPart>05</fractionalPart>\
+       </DecimalNode>"
+    with
+    | Node ("DecimalNode", children) ->
+      let d = xml_to_decimal_node children in
+      d.integralPart = "1" && d.fractionalPart = "05"
+    | _ -> false
+
+  let%test "string literals that look like integers are kept as written" =
+    match parse "<StringNode><StringValue>05</StringValue></StringNode>" with
+    | Node ("StringNode", children) -> (xml_to_string_node children).value = "05"
+    | _ -> false
+
+  let%test "canonical integers are still parsed as IValue" =
+    parse "<UID>42</UID>" = Node ("UID", [IValue 42])
+
+  let%test "non-canonical integers are kept as text" =
+    List.for_all
+      (fun s -> parse ("<v>" ^ s ^ "</v>") = Node ("v", [SValue s]))
+      ["05"; "0x1F"; "1_000"; "+5"]
+end)
 
 type leibniz_param = {
   ref         : int;
