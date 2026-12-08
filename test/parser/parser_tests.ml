@@ -92,6 +92,9 @@ let expect_parse_failure (test : syntax_test) : bool =
     "Invalid Use of LOCAL in LET/IN";
     "Invalid Use of LOCAL in Proof";
 
+    (* https://github.com/tlaplus/tlaplus/issues/1418 *)
+    "Mixed Recursive Declarations";
+
     (* Syntactically valid, but SANY also checks levels and rejects them
        with a level error *)
     "Precedence / parentheses disambiguate: ([] A) = B";
@@ -159,7 +162,6 @@ let expect_tree_comparison_failure (test : syntax_test) : bool =
   | Tlapm -> [
     (* TLAPM appears to simply return an empty set here? *)
     (* https://github.com/tlaplus/tlapm/issues/235 *)
-    "Mistaken Set Filter Test";
     "Mistaken Set Filter Tuples Test";
   ]
   | Sany -> []

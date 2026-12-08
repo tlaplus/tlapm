@@ -247,6 +247,21 @@ let as_pair (node : Xml.node) (operand : Xml.expr_or_op_arg) : (Xml.expression *
     | _ -> conversion_failure "Expected pair of expressions" node.location
   ) | _ -> conversion_failure "Expected pair of expressions" node.location
 
+(** SANY exports string literals with their escape sequences resolved, but
+    TLAPM's parser keeps them as written: escape them back.
+*)
+let escape_string (s : string) : string =
+  let buf = Buffer.create (String.length s) in
+  String.iter (function
+    | '"' -> Buffer.add_string buf "\\\""
+    | '\\' -> Buffer.add_string buf "\\\\"
+    | '\n' -> Buffer.add_string buf "\\n"
+    | '\r' -> Buffer.add_string buf "\\r"
+    | '\t' -> Buffer.add_string buf "\\t"
+    | '\012' -> Buffer.add_string buf "\\f"
+    | c -> Buffer.add_char buf c) s;
+  Buffer.contents buf
+
 (** Converts a SANY built-in operator to a TLAPM built-in operator. This is
     only defined for a subset of the operators that SANY considers built-in,
     and not all operators that TLAPM considers built-in are represented in
@@ -394,18 +409,18 @@ and convert_module_node (mule : Xml.module_node) : Module.T.mule =
       Thus in-scope operator parameters coexist alongside entire modules, and
       here we branch out to the appropriate conversion method.
   *)
-  let convert_entry (unit : Xml.unit_kind) : Module.T.modunit option =
+  let convert_entry (unit : Xml.unit_kind) : Module.T.modunit list =
     match unit with
-    | Instance instance -> Some (convert_unit_instance instance)
-    | UseOrHide use_or_hide -> Some (convert_use_or_hide use_or_hide)
+    | Instance instance -> Option.to_list (convert_unit_instance instance mule.name)
+    | UseOrHide use_or_hide -> [convert_use_or_hide use_or_hide]
     | Ref uid -> let entry = resolve_ref mule.node uid in
     match entry.kind with
-    | ModuleNode submod -> Some (Submod (convert_module_node submod) |> attach_props submod.node)
-    | AssumeNode assume -> Some (convert_assume_node assume)
-    | OpDeclNode op_decl_node -> convert_op_decl_node op_decl_node mule.name
+    | ModuleNode submod -> [Submod (convert_module_node submod) |> attach_props submod.node]
+    | AssumeNode assume -> [convert_assume_node assume]
+    | OpDeclNode op_decl_node -> Option.to_list (convert_op_decl_node op_decl_node mule.name)
     | UserDefinedOpKind user_defined_op_kind -> convert_unit_user_defined_op_kind user_defined_op_kind mule.name
-    | TheoremNode theorem_node -> convert_theorem_node entry.uid 0 theorem_node mule.name
-    | ModuleInstanceKind instance -> Some (convert_unit_instance instance)
+    | TheoremNode theorem_node -> Option.to_list (convert_theorem_node entry.uid 0 theorem_node mule.name)
+    | ModuleInstanceKind instance -> Option.to_list (convert_unit_instance instance mule.name)
     | BuiltInKind _ -> conversion_failure "BuiltInKind not expected at module top-level" None
     | FormalParamNode _ -> conversion_failure "FormalParamNode not expected at module top-level" None
     | AssumeDefNode assume -> conversion_failure "AssumeDefNode should not be converted directly" None
@@ -423,12 +438,51 @@ and convert_module_node (mule : Xml.module_node) : Module.T.mule =
     let second_line_start, second_col_start = Loc.line second_loc.start, Loc.column second_loc.start in
     let line_order = first_line_start - second_line_start
     in if line_order <> 0 then line_order else first_col_start - second_col_start
+  (* Operators declared by the same RECURSIVE statement (or one enclosing
+     them at the same LET/IN level) share a recursiveSection value, which
+     convert_unit_user_defined_op_kind has no way to see on its own -- it
+     only ever looks at the one operator it's converting. Gather this
+     module's own (non-inlined) recursive operators here instead, so a
+     joint declaration like RECURSIVE f(_), g(_) can be combined into a
+     single Recursives unit rather than one per operator, the way it was
+     actually written.
+  *)
+  in let own_recursive_op (unit : Xml.unit_kind) : Xml.user_defined_op_kind option =
+    match unit with
+    | Ref uid -> (
+        match (resolve_ref mule.node uid).kind with
+        | UserDefinedOpKind op
+          when op.recursive
+            && Option.is_some op.recursive_section
+            && (resolve_module_node op.node op.originalModule).name = mule.name
+            && not (String.contains op.name '!')
+          -> Some op
+        | _ -> None
+      )
+    | _ -> None
+  in let recursive_ops = List.filter_map own_recursive_op mule.units
+  in let recursive_sections = recursive_ops
+    |> List.map (fun (op : Xml.user_defined_op_kind) -> Option.get op.recursive_section)
+    |> List.sort_uniq compare
+  (* The Recursives unit must sort ahead of every one of its members' own
+     Definition units, so it takes on the earliest location among them
+     rather than, say, that of the first one encountered in mule.units
+     (unit order is not guaranteed to match source order; see order_unit). *)
+  in let earliest_op_node (ops : Xml.user_defined_op_kind list) : Xml.node =
+    let loc_key (op : Xml.user_defined_op_kind) = Option.map (fun (l : Xml.location) -> (fst l.line, fst l.column)) op.node.location
+    in ops |> List.fold_left (fun best op -> if loc_key op < loc_key best then op else best) (List.hd ops)
+    |> fun (op : Xml.user_defined_op_kind) -> op.node
+  in let recursive_group_units : Module.T.modunit list =
+    recursive_sections |> List.map (fun section ->
+      let ops = recursive_ops |> List.filter (fun (op : Xml.user_defined_op_kind) -> op.recursive_section = Some section)
+      in Recursives (List.map convert_recursive_decl ops) |> attach_props (earliest_op_node ops)
+    )
   in {
     name = noprops mule.name;
     extendees = List.map (fun name -> noprops name) mule.extends;
     instancees = []; (* TODO: collate list of instancees from units *)
     (* Filter map to skip all operators which were inlined during import. *)
-    body = mule.units |> List.filter_map convert_entry |> List.sort order_unit;
+    body = (recursive_group_units @ (mule.units |> List.concat_map convert_entry)) |> List.stable_sort order_unit;
     defdepth = 0;
     stage = Parsed;
     important = false
@@ -463,12 +517,15 @@ and convert_instance (instance : Xml.instance_node) : Expr.T.instance =
 (** INSTANCE conversion at the module unit level. This just wraps a converted
     instance in a Definition or Anoninst variant.
 *)
-and convert_unit_instance (instance : Xml.instance_node) : Module.T.modunit = (
-  let instantiation = convert_instance instance in
-  match instance.name with
-  | Some name -> Definition (Instance (noprops name, instantiation) |> noprops, User, Hidden, Export)
-  | None -> Anoninst (instantiation, if instance.local then Local else Export)
-) |> attach_props instance.node
+and convert_unit_instance (instance : Xml.instance_node) (enclosing_module_name : string) : Module.T.modunit option =
+  if (Option.get instance.node.location).filename <> enclosing_module_name then None else
+  Some ((
+      let instantiation = convert_instance instance in
+      let export = if instance.local then Local else Export in
+      match instance.name with
+      | Some name -> Definition (Instance (noprops name, instantiation) |> noprops, User, Hidden, export)
+      | None -> Anoninst (instantiation, export)
+    ) |> attach_props instance.node)
 
 (** Converts USE x, y, z and HIDE a, b, c statements. These statements will
     reveal or conceal the given definitions to all subsequent proof steps.
@@ -576,6 +633,20 @@ and convert_choose (apply : Xml.op_appl_node) : Expr.T.expr = (
       None,
       convert_expression body
     )
+  (* Case 4b: Unbounded tuple CHOOSE where XMLExporter emits individual
+     <unbound> elements without a <tuple/> wrapper (the only known case is
+     unbounded tuple CHOOSE, which is the sole place in TLA+ where an
+     unbounded tuple quantifier is valid). *)
+  | Unbound {is_tuple = false} :: _, [Expression body]
+    when List.for_all (fun (s : Xml.symbol) -> match s with Unbound _ -> true | _ -> false) apply.bound_symbols ->
+    let symbols = List.filter_map (fun (s : Xml.symbol) -> match s with | Unbound ({is_tuple = false} as u) -> Some u | _ -> None) apply.bound_symbols in
+    if List.length symbols > 1
+    then ChooseTuply (
+      List.map (fun (s : Xml.unbound_symbol) -> resolve_bound_symbol apply.node s.symbol_ref) symbols,
+      None,
+      convert_expression body
+    )
+    else conversion_failure "Invalid number of bounds or operands to CHOOSE" apply.node.location
   | _ -> conversion_failure "Invalid number of bounds or operands to CHOOSE" apply.node.location
 ) |> attach_props apply.node
 
@@ -1019,9 +1090,9 @@ and convert_expression (expr : Xml.expression) : Expr.T.expr =
   | DecimalNode {node; integralPart; fractionalPart} -> Num (integralPart, fractionalPart) |> attach_props node
   | LabelNode label -> convert_label label
   | LetInNode let_in -> convert_let_in_node let_in
-  | NumeralNode n -> Num (Int.to_string n.value, "") |> attach_props n.node
+  | NumeralNode n -> Num (n.value, "") |> attach_props n.node
   | OpApplNode apply -> convert_op_appl_node apply
-  | StringNode s -> String s.value |> attach_props s.node
+  | StringNode s -> String (escape_string s.value) |> attach_props s.node
   | SubstInNode subst -> convert_substitution_in subst
   | TheoremDefRef uid -> todo "Expression" "TheoremDefRef" None
   | AssumeDefRef uid -> todo "Expression" "AssumeDefRef" None
@@ -1065,11 +1136,21 @@ and convert_substitution_in (subst : Xml.subst_in_node) : Expr.T.expr =
     followed by a body expression in which the definitions are available.
 *)
 and convert_let_in_node ({node; def_refs; body} : Xml.let_in_node) : Expr.T.expr =
-  let convert_definition (def_ref : int) : Expr.T.defn =
+  let convert_definition (def_ref : int) : Expr.T.defn list =
     match (resolve_ref node def_ref).kind with
-    | UserDefinedOpKind op -> convert_user_defined_op_kind op
+    | UserDefinedOpKind op ->
+      let definition = convert_user_defined_op_kind op in
+      if op.recursive
+      then let (hint, shape) = convert_recursive_decl op in
+        [Recursive (hint, shape) |> noprops; definition]
+      else [definition]
+    | ModuleInstanceKind instance -> (
+        match instance.name with
+        | Some name -> [Instance (noprops name, convert_instance instance) |> noprops]
+        | None -> conversion_failure "Anonymous INSTANCE not expected within LET/IN" instance.node.location
+      )
     | _ -> todo "LET/IN definition" "" None
-  in Let (List.map convert_definition def_refs, convert_expression body) |> attach_props node
+  in Let (List.concat_map convert_definition def_refs, convert_expression body) |> attach_props node
 
 (** Converts user-defined operators defined within LET/IN expressions.
 *)
@@ -1083,21 +1164,38 @@ and convert_user_defined_op_kind (op : Xml.user_defined_op_kind) : Expr.T.defn =
     |> attach_props op.node
   in Operator (attach_props op.node op.name, expr) |> attach_props op.node
 
-(** Converts user-defined operators defined in a module top-level. If operator
-    was defined in a different module, return None.
+(** Builds the (hint, shape) pair RECURSIVE declarations are made of, from
+    the same name/arity fields a non-recursive definition would use.
 *)
-and convert_unit_user_defined_op_kind (xml: Xml.user_defined_op_kind) (enclosing_module_name : string) : Module.T.modunit option =
+and convert_recursive_decl (xml : Xml.user_defined_op_kind) : hint * Expr.T.shape =
+  attach_props xml.node xml.name,
+  match xml.arity with | 0 -> Shape_expr | n -> Shape_op n
+
+(** Converts user-defined operators defined in a module top-level. If operator
+    was defined in a different module, returns the empty list.
+
+    The RECURSIVE declarations of recursive operators are normally emitted
+    by convert_module_node, grouped by recursiveSection. If that information
+    is missing (e.g. with an older tla2tools.jar), each recursive operator
+    gets its own singleton Recursives modunit, immediately preceding its
+    definition.
+*)
+and convert_unit_user_defined_op_kind (xml: Xml.user_defined_op_kind) (enclosing_module_name : string) : Module.T.modunit list =
   (* Skip operators inlined into this module by EXTENDS or INSTANCE *)
-  if (resolve_module_node xml.node xml.originalModule).name <> enclosing_module_name then None else
-  if String.contains xml.name '!' then None else
-  match xml.recursive with
-  | true -> raise (Unsupported_language_feature (Option.map convert_location xml.node.location, RecursiveOperator))
-  | false -> Definition (
+  if (resolve_module_node xml.node xml.originalModule).name <> enclosing_module_name then [] else
+  if String.contains xml.name '!' then [] else
+  let definition = Definition (
       convert_user_defined_op_kind xml,
       User,
       Hidden, (* If Visible, will be auto-included in all BY proofs *)
       if xml.local then Local else Export
-    ) |> attach_props xml.node |> Option.some
+    ) |> attach_props xml.node
+  in if xml.recursive && xml.recursive_section = None
+  (* No recursiveSection info (e.g. an older tla2tools.jar): fall back to a
+     singleton Recursives unit, losing any joint-declaration grouping.
+     Normally grouped by recursive_section instead; see convert_module_node. *)
+  then [Recursives [convert_recursive_decl xml] |> attach_props xml.node; definition]
+  else [definition]
 
 (** This type is redundant with the below TheoremNode type and its conversion
     does not need to be handled. Probably the SANY XML exporter should be
@@ -1136,6 +1234,8 @@ and convert_theorem_node (uid : int) (previous_proof_level : int) (thm : Xml.the
 and convert_assume_prove (ap : Xml.assume_prove_node) : sequent =
   let convert_hypothesis (hypothesis : Xml.assumption_kind) : Expr.T.hyp =
     match hypothesis with
+    | Expression (LabelNode ({parameters = []; _} as label)) ->
+      Fact (convert_label ~in_assumption:true label, Visible, NotSet) |> attach_props ap.node
     | Expression expr -> Fact (convert_expression expr, Visible, NotSet) |> attach_props ap.node
     | NewSymbol ns ->
       let symbol = resolve_op_decl_node ns.node ns.symbol_ref in
@@ -1174,13 +1274,15 @@ and convert_sequent (seq : Xml.expr_or_assume_prove) : sequent =
     treats labels as parentheses subtypes.
     TODO: Determine whether labels should be able to handle operators here.
 *)
-and convert_label (label : Xml.label_node) : Expr.T.expr = (
+and convert_label ?(in_assumption = false) (label : Xml.label_node) : Expr.T.expr = (
   let mk_arg (param : Xml.formal_param_node) : hint =
     match param.arity with
     | 0 -> attach_props param.node param.name
     | _ -> conversion_failure "TLAPM cannot handle operators as label arguments" param.node.location
   in let parameters = List.map (resolve_formal_param_node label.node) label.parameters |> List.map mk_arg in
-  let lbl = Nlabel (label.name, parameters) |> attach_props label.node in
+  (* TLAPM's parser makes labels of assumptions indexed labels *)
+  let lbl = (if in_assumption then Xlabel (label.name, []) else Nlabel (label.name, parameters))
+    |> attach_props label.node in
   match label.body with
   | Expression expr -> Parens (convert_expression expr, lbl)
   | AssumeProveLike AssumeProveNode ap -> Parens (Sequent (convert_assume_prove ap) |> attach_props ap.node, lbl)
