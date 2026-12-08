@@ -247,6 +247,21 @@ let as_pair (node : Xml.node) (operand : Xml.expr_or_op_arg) : (Xml.expression *
     | _ -> conversion_failure "Expected pair of expressions" node.location
   ) | _ -> conversion_failure "Expected pair of expressions" node.location
 
+(** SANY exports string literals with their escape sequences resolved, but
+    TLAPM's parser keeps them as written: escape them back.
+*)
+let escape_string (s : string) : string =
+  let buf = Buffer.create (String.length s) in
+  String.iter (function
+    | '"' -> Buffer.add_string buf "\\\""
+    | '\\' -> Buffer.add_string buf "\\\\"
+    | '\n' -> Buffer.add_string buf "\\n"
+    | '\r' -> Buffer.add_string buf "\\r"
+    | '\t' -> Buffer.add_string buf "\\t"
+    | '\012' -> Buffer.add_string buf "\\f"
+    | c -> Buffer.add_char buf c) s;
+  Buffer.contents buf
+
 (** Converts a SANY built-in operator to a TLAPM built-in operator. This is
     only defined for a subset of the operators that SANY considers built-in,
     and not all operators that TLAPM considers built-in are represented in
@@ -1077,7 +1092,7 @@ and convert_expression (expr : Xml.expression) : Expr.T.expr =
   | LetInNode let_in -> convert_let_in_node let_in
   | NumeralNode n -> Num (n.value, "") |> attach_props n.node
   | OpApplNode apply -> convert_op_appl_node apply
-  | StringNode s -> String s.value |> attach_props s.node
+  | StringNode s -> String (escape_string s.value) |> attach_props s.node
   | SubstInNode subst -> convert_substitution_in subst
   | TheoremDefRef uid -> todo "Expression" "TheoremDefRef" None
   | AssumeDefRef uid -> todo "Expression" "AssumeDefRef" None
