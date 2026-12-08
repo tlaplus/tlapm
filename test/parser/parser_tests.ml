@@ -109,6 +109,10 @@ let expect_parse_failure (test : syntax_test) : bool =
     (* https://github.com/tlaplus/tlaplus/issues/1418 *)
     "Mixed Recursive Declarations";
 
+    (* MODULE facts in USE/HIDE are exported as ModuleNodeRef, which TLAPM
+       cannot convert into an expression *)
+    "Use & Hide Modules";
+
     (* Syntactically valid, but SANY also checks levels and rejects them
        with a level error *)
     "Precedence / parentheses disambiguate: ([] A) = B";
