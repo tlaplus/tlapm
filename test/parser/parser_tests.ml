@@ -92,6 +92,20 @@ let expect_parse_failure (test : syntax_test) : bool =
     "Invalid Use of LOCAL in LET/IN";
     "Invalid Use of LOCAL in Proof";
 
+    (* https://github.com/tlaplus/tlaplus/issues/737 *)
+    "Step Expression Requiring Lookahead";
+
+    (* https://github.com/tlaplus/tlaplus/issues/884 *)
+    "Nonfix Minus (GH tlaplus/tlaplus #GH884)";
+    "Nonfix Submodule Excl (GH tlaplus/tlaplus #GH884)";
+    "Nonfix Double Exclamation Operator (GH TSTLA #GH97, GH tlaplus/tlaplus #884)";
+
+    (* https://github.com/tlaplus/tlaplus/issues/893 *)
+    "Negative Prefix Op on RHS of Infix (GH tlaplus/tlaplus #893)";
+
+    (* https://github.com/tlaplus/tlaplus/issues/1021 *)
+    "Mistaken Set Filter Tuples Test";
+
     (* https://github.com/tlaplus/tlaplus/issues/1418 *)
     "Mixed Recursive Declarations";
 
