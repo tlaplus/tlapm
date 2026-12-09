@@ -685,6 +685,21 @@ let init () =
        end;
        exit 3
 
+(** Normalizes the modules of [mcx] in dependency order, and returns the
+    resulting context with the normalized module named [name].
+*)
+let normalize_modules (mcx : modctx) (name : string) : modctx * Module.T.mule =
+  let (mcx, mods) = Module.Dep.schedule mcx in
+  let mcx, mule = List.fold_left (fun (mcx, found) m ->
+      let (mcx, m, _summ) = Module.Elab.normalize mcx Deque.empty m in
+      match m.core.name.core = name with
+      | true -> (mcx, Some m)
+      | false -> (mcx, found)
+  ) (mcx, None) mods in
+  match mule with
+  | Some mule -> (mcx, mule)
+  | None -> failwith "modctx_of_string, found no module we tried to parse."
+
 let tlapm_modctx_of_string ~(content : string) ~(filename : string) ~loader_paths ~prefer_stdlib : (modctx * Module.T.mule, string option * string) result =
     let parse_it () =
         Errors.reset ();
@@ -699,16 +714,7 @@ let tlapm_modctx_of_string ~(content : string) ~(filename : string) ~loader_path
         let mcx = Module.Standard.initctx in
         let mcx = Sm.add mule.core.name.core mule mcx in
         let mcx = Module.Save.complete_load ~clock:Clocks.parsing mcx in
-        let (mcx, mods) = Module.Dep.schedule mcx in
-        let mcx, mule = List.fold_left (fun (mcx, found) m ->
-            let (mcx, m, _summ) = Module.Elab.normalize mcx Deque.empty m in
-            match m.core.name.core = mule.core.name.core with
-            | true -> (mcx, Some m)
-            | false -> (mcx, found)
-        ) (mcx, None) mods in
-        match mule with
-        | Some mule -> Ok (mcx, mule)
-        | None -> failwith "modctx_of_string, found no module we tried to parse."
+        Ok (normalize_modules mcx mule.core.name.core)
     in
     match parse_it () with
     | Ok (mcx, mule) -> Ok (mcx, mule)
@@ -741,8 +747,7 @@ let modctx_of_string ~(content : string) ~(filename : string) ~loader_paths ~pre
       let transform (ctx, mule : modctx * Module.T.mule) : (modctx * Module.T.mule, string option * string) result =
       Params.input_files := [Filename.basename filename];
       Params.set_search_path [Filename.dirname filename];
-      let (mule, _) = let open Module.Flatten in flatten ctx mule Ss.empty
-      in let (ctx, m, _summ) = Module.Elab.normalize ctx Deque.empty mule in Ok (ctx, m)
+      Ok (normalize_modules ctx mule.core.name.core)
       in
       (* Parse [content] rather than the file on disk. SANY looks up modules
          in the directory of the temporary file first, then in the search
