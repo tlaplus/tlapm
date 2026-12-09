@@ -596,7 +596,7 @@ let main fs =
         ignore (Sys.signal s (Sys.Signal_handle handle_abort))
     end [Sys.sigint ; Sys.sigabrt ; Sys.sigterm] in
   let () = Format.pp_set_max_indent Format.std_formatter 2_000_000 in
-  match !Params.parser_backend, fs with
+  begin match !Params.parser_backend, fs with
   | Sany, [root_module_path] -> (
     (* Parses root module & dependencies with SANY *)
     setup_loader [root_module_path] !Params.rev_search_path;
@@ -641,6 +641,7 @@ let main fs =
         Sm.add m.core.name.core m mcx
       in
       ignore (List.fold_left f mcx mods)
+  end
   end ;
   if !Params.stats then Clocks.report () ;
   (* Under `--strict`, exit with the most severe condition encountered. A clean
