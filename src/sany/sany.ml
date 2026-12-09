@@ -1256,6 +1256,9 @@ and convert_assume_prove (ap : Xml.assume_prove_node) : sequent =
     | Expression expr -> Fact (convert_expression expr, Visible, NotSet) |> attach_props ap.node
     | NewSymbol ns ->
       let symbol = resolve_op_decl_node ns.node ns.symbol_ref in
+      (* As TLAPM's parser does, a NEW VARIABLE is a variable, not a constant
+         of state level *)
+      if symbol.kind = NewVariable then Flex (attach_props ns.node symbol.name) |> attach_props ns.node else
       let arity = match symbol.arity with | 0 -> Shape_expr | n -> Shape_op n in
       let kind = match symbol.kind with
         | NewConstant -> Constant
