@@ -3,8 +3,11 @@
 EXTENDS Naturals
 
 
+\* (*{ by (prover:"zenon") }*)
 Zenon == TRUE (*{ by (prover:"zenon") }*)
+\* (*{ by (prover:"expandcdot") }*)
 ExpandCdot == TRUE  (*{ by (prover:"expandcdot") }*)
+\* (*{ by (prover:"autouse") }*)
 AutoUSE == TRUE  (*{ by (prover:"autouse") }*)
 
 --------------------------------------------------------------------------------

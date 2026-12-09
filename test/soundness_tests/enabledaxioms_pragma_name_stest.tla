@@ -7,6 +7,7 @@ EXTENDS TLAPS
 
 VARIABLE x
 
+\* (*{ by (prover:"enabledaxioms") }*)
 MyAxioms == TRUE (*{ by (prover:"enabledaxioms") }*)
 
 THEOREM ASSUME (x' = 1) <=> FALSE PROVE ENABLED (x' = 1) <=> ENABLED FALSE
