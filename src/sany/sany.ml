@@ -1189,7 +1189,24 @@ and convert_user_defined_op_kind (op : Xml.user_defined_op_kind) : Expr.T.defn =
   | params ->
     Lambda (List.map (convert_leibniz_param_node op.node) params, body)
     |> attach_props op.node
-  in Operator (attach_props op.node (tlapm_name op.name), expr) |> attach_props op.node
+  in
+  let name = attach_props op.node (tlapm_name op.name) in
+  (* TLAPM's parser reads a backend pragma after the body of a definition,
+     skipping other comments *)
+  match List.find_opt (String.starts_with ~prefix:"(*{") op.postcomments with
+  | None -> Operator (name, expr) |> attach_props op.node
+  | Some pragma -> Bpragma (name, expr, convert_backend_pragma op.node pragma) |> attach_props op.node
+
+(** Parses a backend pragma like (*{ by (prover:"smt3") }*) with TLAPM's
+    parser.
+*)
+and convert_backend_pragma (node : Xml.node) (pragma : string) : (hint * backend_args) list list =
+  (* TLAPM's lexer rejects tabs *)
+  let text = String.map (fun c -> if c = '\t' then ' ' else c) pragma in
+  let (flex, _) = Alexer.lex_string text in
+  match Tla_parser.P.run (Tla_parser.P.use Expr.Parser.read_new_method) ~init:Tla_parser.init ~source:flex with
+  | Some args -> args
+  | None -> conversion_failure ("Invalid backend pragma " ^ pragma) node.location
 
 (** Builds the (hint, shape) pair RECURSIVE declarations are made of, from
     the same name/arity fields a non-recursive definition would use.

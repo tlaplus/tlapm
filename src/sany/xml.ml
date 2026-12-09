@@ -373,6 +373,9 @@ and user_defined_op_kind = {
   body        : expression;
   params      : leibniz_param list;
   precomments : string option;
+  (** The comments between the end of the definition and the next token, as
+      written. *)
+  postcomments : string list;
   recursive   : bool;
   (** Present iff this operator was declared in (or falls between a
       RECURSIVE statement and the definition of an operator it declared, at
@@ -575,6 +578,13 @@ and xml_to_user_defined_op_kind (children : tree list) : user_defined_op_kind =
     let precomments, flags = match children with
     | Node ("pre-comments", [SValue precomments]) :: flags -> Some precomments, flags
     | _ -> None, children
+    in
+    let postcomments, flags = match flags with
+    | Node ("post-comments", comments) :: flags ->
+      List.map (function
+        | Node ("comment", [SValue comment]) -> comment
+        | tree -> ls_conversion_failure __FUNCTION__ [tree]) comments, flags
+    | _ -> [], flags
     in {
       node;
       name;
@@ -584,6 +594,7 @@ and xml_to_user_defined_op_kind (children : tree list) : user_defined_op_kind =
       body        = xml_to_expression body;
       params      = List.map xml_to_leibniz_param parameters;
       precomments;
+      postcomments;
       recursive   = flags |> List.exists (is_tag "recursive");
       recursive_section = flags |> List.find_map (function
         | Node ("recursiveSection", [IValue n]) -> Some n

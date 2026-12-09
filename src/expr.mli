@@ -841,6 +841,7 @@ module Parser: sig
     val expr: bool -> T.expr lprs
     val bounds: bool -> T.bound list lprs
     val defn: bool -> T.defn lprs
+    val read_new_method: (Util.hint * T.backend_args) list list lprs
     val instance: bool -> T.instance lprs
     val sequent: bool -> T.sequent lprs
     val opdecl: (Util.hint * shape) lprs
