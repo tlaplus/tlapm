@@ -118,6 +118,12 @@ type bounds_kind =
 let attach_proof_step_name (proof_name : stepno) (step : 'a) : 'a =
   assign step Props.step proof_name
 
+(** TLAPM's name for the operator SANY names [name]. SANY and TLAPM can use
+    different canonical names for the same operator, like SANY's \geq vs.
+    TLAPM's >=.
+*)
+let tlapm_name (name : string) : string = (Optable.lookup name).name
+
 (** Whether a unit is written in the given module, rather than inlined into it
     from another module by EXTENDS or INSTANCE. Location filenames name the
     file, which a submodule shares with the module enclosing it, so the unit
@@ -582,7 +588,7 @@ and convert_op_decl_node (xml : Xml.op_decl_node) (enclosing_module : Xml.module
   (* Skip inlined declarations. TODO: modify SANY to add originalModule field to OpDeclNode *)
   if not (is_own_unit enclosing_module xml.node) then None else
   match xml.kind with
-  | Constant -> Some (attach_props xml.node (Constants [attach_props xml.node xml.name, match xml.arity with | 0 -> Shape_expr | n -> Shape_op n]))
+  | Constant -> Some (attach_props xml.node (Constants [attach_props xml.node (tlapm_name xml.name), match xml.arity with | 0 -> Shape_expr | n -> Shape_op n]))
   | Variable -> Some (attach_props xml.node (Variables [attach_props xml.node xml.name]))
   | _ -> todo "Operator declaration kind" (Xml.show_declaration_kind xml.kind) xml.node.location
 
@@ -1001,9 +1007,7 @@ and convert_definition_reference (node : Xml.node) (name : string) (op_or_apply 
   else match components with
   | [] -> conversion_failure "Unexpected empty definition reference" node.location
   | [component] -> (
-    (* SANY and TLAPM can use different canonical names for the same operator,
-       like SANY's \geq vs. TLAPM's >=. Normalize using this Optable lookup. *)
-    let name = (Optable.lookup component).name in
+    let name = tlapm_name component in
     match op_or_apply with
     | `Op -> Opaque name |> attach_props node
     | `Apply [] -> Opaque name |> attach_props node
@@ -1185,13 +1189,13 @@ and convert_user_defined_op_kind (op : Xml.user_defined_op_kind) : Expr.T.defn =
   | params ->
     Lambda (List.map (convert_leibniz_param_node op.node) params, body)
     |> attach_props op.node
-  in Operator (attach_props op.node op.name, expr) |> attach_props op.node
+  in Operator (attach_props op.node (tlapm_name op.name), expr) |> attach_props op.node
 
 (** Builds the (hint, shape) pair RECURSIVE declarations are made of, from
     the same name/arity fields a non-recursive definition would use.
 *)
 and convert_recursive_decl (xml : Xml.user_defined_op_kind) : hint * Expr.T.shape =
-  attach_props xml.node xml.name,
+  attach_props xml.node (tlapm_name xml.name),
   match xml.arity with | 0 -> Shape_expr | n -> Shape_op n
 
 (** Converts user-defined operators defined in a module top-level. If operator
