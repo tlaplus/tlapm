@@ -596,13 +596,13 @@ let main fs =
         ignore (Sys.signal s (Sys.Signal_handle handle_abort))
     end [Sys.sigint ; Sys.sigabrt ; Sys.sigterm] in
   let () = Format.pp_set_max_indent Format.std_formatter 2_000_000 in
-  match !Params.parser_backend, fs with
+  begin match !Params.parser_backend, fs with
   | Sany, [root_module_path] -> (
     (* Parses root module & dependencies with SANY *)
     setup_loader [root_module_path] !Params.rev_search_path;
     match Sany.parse root_module_path with
     | Ok (mcx, root_module) ->
-        Params.input_files := [Filename.basename root_module_path];
+        Params.input_files := map_paths_to_filenames [root_module_path];
         Params.set_search_path [Filename.dirname root_module_path];
         (* Flatten but do not normalize the modules *)
         let (mcx, mule_order) = Module.Dep.schedule mcx in
@@ -641,6 +641,7 @@ let main fs =
         Sm.add m.core.name.core m mcx
       in
       ignore (List.fold_left f mcx mods)
+  end
   end ;
   if !Params.stats then Clocks.report () ;
   (* Under `--strict`, exit with the most severe condition encountered. A clean
@@ -684,6 +685,21 @@ let init () =
        end;
        exit 3
 
+(** Normalizes the modules of [mcx] in dependency order, and returns the
+    resulting context with the normalized module named [name].
+*)
+let normalize_modules (mcx : modctx) (name : string) : modctx * Module.T.mule =
+  let (mcx, mods) = Module.Dep.schedule mcx in
+  let mcx, mule = List.fold_left (fun (mcx, found) m ->
+      let (mcx, m, _summ) = Module.Elab.normalize mcx Deque.empty m in
+      match m.core.name.core = name with
+      | true -> (mcx, Some m)
+      | false -> (mcx, found)
+  ) (mcx, None) mods in
+  match mule with
+  | Some mule -> (mcx, mule)
+  | None -> failwith "modctx_of_string, found no module we tried to parse."
+
 let tlapm_modctx_of_string ~(content : string) ~(filename : string) ~loader_paths ~prefer_stdlib : (modctx * Module.T.mule, string option * string) result =
     let parse_it () =
         Errors.reset ();
@@ -698,16 +714,7 @@ let tlapm_modctx_of_string ~(content : string) ~(filename : string) ~loader_path
         let mcx = Module.Standard.initctx in
         let mcx = Sm.add mule.core.name.core mule mcx in
         let mcx = Module.Save.complete_load ~clock:Clocks.parsing mcx in
-        let (mcx, mods) = Module.Dep.schedule mcx in
-        let mcx, mule = List.fold_left (fun (mcx, found) m ->
-            let (mcx, m, _summ) = Module.Elab.normalize mcx Deque.empty m in
-            match m.core.name.core = mule.core.name.core with
-            | true -> (mcx, Some m)
-            | false -> (mcx, found)
-        ) (mcx, None) mods in
-        match mule with
-        | Some mule -> Ok (mcx, mule)
-        | None -> failwith "modctx_of_string, found no module we tried to parse."
+        Ok (normalize_modules mcx mule.core.name.core)
     in
     match parse_it () with
     | Ok (mcx, mule) -> Ok (mcx, mule)
@@ -719,6 +726,19 @@ let tlapm_modctx_of_string ~(content : string) ~(filename : string) ~loader_path
          | Some l, None -> Error (Some l, Printexc.to_string e)
          | None, None -> Error (None, Printexc.to_string e))
 
+(** Writes [content] to a file named [basename] in a fresh temporary directory,
+    calls [f] with the path of that file, and removes it. SANY only reads
+    modules from files.
+*)
+let with_temp_module_file (basename : string) (content : string) (f : string -> 'a) : 'a =
+  let dir = Filename.temp_dir "tlapm-sany-" "" in
+  let fname = Filename.concat dir basename in
+  Out_channel.with_open_text fname (fun oc -> output_string oc content);
+  Fun.protect (fun () -> f fname)
+    ~finally:(fun () ->
+      Sys.remove fname;
+      Sys.rmdir dir)
+
 (* Access to this function has to be synchronized. *)
 let modctx_of_string ~(content : string) ~(filename : string) ~loader_paths ~prefer_stdlib : (modctx * Module.T.mule, string option * string) result =
     match !Params.parser_backend with
@@ -727,9 +747,14 @@ let modctx_of_string ~(content : string) ~(filename : string) ~loader_paths ~pre
       let transform (ctx, mule : modctx * Module.T.mule) : (modctx * Module.T.mule, string option * string) result =
       Params.input_files := [Filename.basename filename];
       Params.set_search_path [Filename.dirname filename];
-      let (mule, _) = let open Module.Flatten in flatten ctx mule Ss.empty
-      in let (ctx, m, _summ) = Module.Elab.normalize ctx Deque.empty mule in Ok (ctx, m)
-      in Result.bind (Sany.parse filename) transform
+      Ok (normalize_modules ctx mule.core.name.core)
+      in
+      (* Parse [content] rather than the file on disk. SANY looks up modules
+         in the directory of the temporary file first, then in the search
+         path, so other modules are still found next to [filename]. *)
+      Params.set_search_path [Filename.dirname filename];
+      let basename = append_ext_if_not_tla (Filename.basename filename) in
+      Result.bind (with_temp_module_file basename content Sany.parse) transform
 
 exception Sany_failure of string option * string
 
@@ -749,18 +774,8 @@ let module_of_string module_str =
           else
             raise (Sany_failure (None, "did not find a module header"))
         in
-        let dir = Filename.temp_dir "tlapm-sany-" "" in
-        let fname = Filename.concat dir (Printf.sprintf "%s.tla" module_name) in
-        let () =
-          let open Out_channel in
-          with_open_text fname (fun oc -> output_string oc module_str)
-        in
         let result =
-          Fun.protect
-            (fun () -> Sany.parse fname)
-            ~finally:(fun () ->
-              Sys.remove fname;
-              Sys.rmdir dir)
+          with_temp_module_file (module_name ^ ".tla") module_str Sany.parse
         in
         match result with
         | Ok (_, x) -> Some x
