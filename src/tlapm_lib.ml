@@ -602,7 +602,7 @@ let main fs =
     setup_loader [root_module_path] !Params.rev_search_path;
     match Sany.parse root_module_path with
     | Ok (mcx, root_module) ->
-        Params.input_files := [Filename.basename root_module_path];
+        Params.input_files := map_paths_to_filenames [root_module_path];
         Params.set_search_path [Filename.dirname root_module_path];
         (* Flatten but do not normalize the modules *)
         let (mcx, mule_order) = Module.Dep.schedule mcx in
