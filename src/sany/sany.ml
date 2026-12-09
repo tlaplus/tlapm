@@ -415,7 +415,11 @@ and convert_module_node (mule : Xml.module_node) : Module.T.mule =
     | UseOrHide use_or_hide -> [convert_use_or_hide use_or_hide]
     | Ref uid -> let entry = resolve_ref mule.node uid in
     match entry.kind with
-    | ModuleNode submod -> [Submod (convert_module_node submod) |> attach_props submod.node]
+    | ModuleNode submod ->
+      (* As TLAPM's parser does, so that their proofs are checked *)
+      let m = convert_module_node submod in
+      m.core.important <- true;
+      [Submod m |> attach_props submod.node]
     | AssumeNode assume -> [convert_assume_node assume]
     | OpDeclNode op_decl_node -> Option.to_list (convert_op_decl_node op_decl_node mule.name)
     | UserDefinedOpKind user_defined_op_kind -> convert_unit_user_defined_op_kind user_defined_op_kind mule.name
