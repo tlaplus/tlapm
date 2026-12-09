@@ -1577,14 +1577,6 @@ let convert_ast (ast : Xml.modules) : (Module.T.modctx * Module.T.mule, (string 
       | Some std_mule ->
         if Params.debugging "sany" then print_endline ("Using built-in standard module " ^ mule.name) else ();
         Coll.Sm.add mule.name std_mule map
-      | None when mule.name = "TLAPS" ->
-        (* The TLAPS standard module defines backend pragmas like PTL and SMT
-           in special (*{ by (...) }*) comments that SANY does not export. Thus,
-           load the module using TLAPM's own parser for now.
-           TODO: Define TLAPS as a standard module in Module.Standard.initctx
-        *)
-        if Params.debugging "sany" then print_endline "Parsing module TLAPS with TLAPM parser" else ();
-        Coll.Sm.add mule.name (Module.Save.parse_file (noprops (mule.name ^ ".tla"))) map
       | None ->
         if Params.debugging "sany" then print_endline ("Converting parsed module " ^ mule.name) else ();
         Coll.Sm.add mule.name (convert_module_node mule) map
