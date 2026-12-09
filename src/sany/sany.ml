@@ -118,6 +118,19 @@ type bounds_kind =
 let attach_proof_step_name (proof_name : stepno) (step : 'a) : 'a =
   assign step Props.step proof_name
 
+(** Whether a unit is written in the given module, rather than inlined into it
+    from another module by EXTENDS or INSTANCE. Location filenames name the
+    file, which a submodule shares with the module enclosing it, so the unit
+    must also be located within the module.
+*)
+let is_own_unit (mule : Xml.module_node) (node : Xml.node) : bool =
+  match mule.node.location, node.location with
+  | Some m, Some n ->
+    m.filename = n.filename
+    && compare (fst n.line, fst n.column) (fst m.line, fst m.column) >= 0
+    && compare (snd n.line, snd n.column) (snd m.line, snd m.column) <= 0
+  | _ -> false
+
 (** Wrap the given object in location data.
     TODO: also wrap with level data.
 *)
@@ -411,7 +424,7 @@ and convert_module_node (mule : Xml.module_node) : Module.T.mule =
   *)
   let convert_entry (unit : Xml.unit_kind) : Module.T.modunit list =
     match unit with
-    | Instance instance -> Option.to_list (convert_unit_instance instance mule.name)
+    | Instance instance -> Option.to_list (convert_unit_instance instance mule)
     | UseOrHide use_or_hide -> [convert_use_or_hide use_or_hide]
     | Ref uid -> let entry = resolve_ref mule.node uid in
     match entry.kind with
@@ -421,10 +434,10 @@ and convert_module_node (mule : Xml.module_node) : Module.T.mule =
       m.core.important <- true;
       [Submod m |> attach_props submod.node]
     | AssumeNode assume -> [convert_assume_node assume]
-    | OpDeclNode op_decl_node -> Option.to_list (convert_op_decl_node op_decl_node mule.name)
+    | OpDeclNode op_decl_node -> Option.to_list (convert_op_decl_node op_decl_node mule)
     | UserDefinedOpKind user_defined_op_kind -> convert_unit_user_defined_op_kind user_defined_op_kind mule.name
-    | TheoremNode theorem_node -> Option.to_list (convert_theorem_node entry.uid 0 theorem_node mule.name)
-    | ModuleInstanceKind instance -> Option.to_list (convert_unit_instance instance mule.name)
+    | TheoremNode theorem_node -> Option.to_list (convert_theorem_node entry.uid 0 theorem_node mule)
+    | ModuleInstanceKind instance -> Option.to_list (convert_unit_instance instance mule)
     | BuiltInKind _ -> conversion_failure "BuiltInKind not expected at module top-level" None
     | FormalParamNode _ -> conversion_failure "FormalParamNode not expected at module top-level" None
     | AssumeDefNode assume -> conversion_failure "AssumeDefNode should not be converted directly" None
@@ -521,8 +534,8 @@ and convert_instance (instance : Xml.instance_node) : Expr.T.instance =
 (** INSTANCE conversion at the module unit level. This just wraps a converted
     instance in a Definition or Anoninst variant.
 *)
-and convert_unit_instance (instance : Xml.instance_node) (enclosing_module_name : string) : Module.T.modunit option =
-  if (Option.get instance.node.location).filename <> enclosing_module_name then None else
+and convert_unit_instance (instance : Xml.instance_node) (enclosing_module : Xml.module_node) : Module.T.modunit option =
+  if not (is_own_unit enclosing_module instance.node) then None else
   Some ((
       let instantiation = convert_instance instance in
       let export = if instance.local then Local else Export in
@@ -565,9 +578,9 @@ and convert_assume_node (assume : Xml.assume_node) : Module.T.modunit =
     single Variables modunit. Returns None for declarations inlined into this
     module by EXTENDS or INSTANCE.
 *)
-and convert_op_decl_node (xml : Xml.op_decl_node) (enclosing_module_name : string) : Module.T.modunit option =
+and convert_op_decl_node (xml : Xml.op_decl_node) (enclosing_module : Xml.module_node) : Module.T.modunit option =
   (* Skip inlined declarations. TODO: modify SANY to add originalModule field to OpDeclNode *)
-  if (Option.get xml.node.location).filename <> enclosing_module_name then None else
+  if not (is_own_unit enclosing_module xml.node) then None else
   match xml.kind with
   | Constant -> Some (attach_props xml.node (Constants [attach_props xml.node xml.name, match xml.arity with | 0 -> Shape_expr | n -> Shape_op n]))
   | Variable -> Some (attach_props xml.node (Variables [attach_props xml.node xml.name]))
@@ -1218,9 +1231,9 @@ and convert_theorem_def_node (theorem_def_node : Xml.theorem_def_node) : Module.
     unchanged for error message purposes. Returns None for theorems inlined
     into this module by EXTENDS or INSTANCE.
 *)
-and convert_theorem_node (uid : int) (previous_proof_level : int) (thm : Xml.theorem_node) (enclosing_module_name : string) : Module.T.modunit option =
+and convert_theorem_node (uid : int) (previous_proof_level : int) (thm : Xml.theorem_node) (enclosing_module : Xml.module_node) : Module.T.modunit option =
   (* Skip theorems inlined by EXTENDS or INSTANCE; TODO add originalModule field on SANY side *)
-  if (Option.get thm.node.location).filename <> enclosing_module_name then None else
+  if not (is_own_unit enclosing_module thm.node) then None else
   let proof = convert_proof thm.node uid previous_proof_level thm.proof in
   Theorem (
     Option.map (fun uid -> let def = resolve_theorem_def_node thm.node uid in attach_props def.node def.name) thm.definition,
