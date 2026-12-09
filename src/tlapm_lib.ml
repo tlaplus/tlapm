@@ -720,6 +720,19 @@ let tlapm_modctx_of_string ~(content : string) ~(filename : string) ~loader_path
          | Some l, None -> Error (Some l, Printexc.to_string e)
          | None, None -> Error (None, Printexc.to_string e))
 
+(** Writes [content] to a file named [basename] in a fresh temporary directory,
+    calls [f] with the path of that file, and removes it. SANY only reads
+    modules from files.
+*)
+let with_temp_module_file (basename : string) (content : string) (f : string -> 'a) : 'a =
+  let dir = Filename.temp_dir "tlapm-sany-" "" in
+  let fname = Filename.concat dir basename in
+  Out_channel.with_open_text fname (fun oc -> output_string oc content);
+  Fun.protect (fun () -> f fname)
+    ~finally:(fun () ->
+      Sys.remove fname;
+      Sys.rmdir dir)
+
 (* Access to this function has to be synchronized. *)
 let modctx_of_string ~(content : string) ~(filename : string) ~loader_paths ~prefer_stdlib : (modctx * Module.T.mule, string option * string) result =
     match !Params.parser_backend with
@@ -730,7 +743,13 @@ let modctx_of_string ~(content : string) ~(filename : string) ~loader_paths ~pre
       Params.set_search_path [Filename.dirname filename];
       let (mule, _) = let open Module.Flatten in flatten ctx mule Ss.empty
       in let (ctx, m, _summ) = Module.Elab.normalize ctx Deque.empty mule in Ok (ctx, m)
-      in Result.bind (Sany.parse filename) transform
+      in
+      (* Parse [content] rather than the file on disk. SANY looks up modules
+         in the directory of the temporary file first, then in the search
+         path, so other modules are still found next to [filename]. *)
+      Params.set_search_path [Filename.dirname filename];
+      let basename = append_ext_if_not_tla (Filename.basename filename) in
+      Result.bind (with_temp_module_file basename content Sany.parse) transform
 
 exception Sany_failure of string option * string
 
@@ -750,18 +769,8 @@ let module_of_string module_str =
           else
             raise (Sany_failure (None, "did not find a module header"))
         in
-        let dir = Filename.temp_dir "tlapm-sany-" "" in
-        let fname = Filename.concat dir (Printf.sprintf "%s.tla" module_name) in
-        let () =
-          let open Out_channel in
-          with_open_text fname (fun oc -> output_string oc module_str)
-        in
         let result =
-          Fun.protect
-            (fun () -> Sany.parse fname)
-            ~finally:(fun () ->
-              Sys.remove fname;
-              Sys.rmdir dir)
+          with_temp_module_file (module_name ^ ".tla") module_str Sany.parse
         in
         match result with
         | Ok (_, x) -> Some x
