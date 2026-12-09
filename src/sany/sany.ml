@@ -455,7 +455,7 @@ and convert_module_node (mule : Xml.module_node) : Module.T.mule =
           when op.recursive
             && Option.is_some op.recursive_section
             && (resolve_module_node op.node op.originalModule).name = mule.name
-            && not (String.contains op.name '!')
+            && (op.name = "!!" || not (String.contains op.name '!'))
           -> Some op
         | _ -> None
       )
@@ -979,7 +979,7 @@ and convert_definition_reference (node : Xml.node) (name : string) (op_or_apply 
     if String.contains component '('
     then todo "Definition reference" "Function application in selector" node.location
     else Sel_lab (component, [])
-  in let components = String.split_on_char '!' name in
+  in let components = if name = "!!" then [name] else String.split_on_char '!' name in
   if List.mem "" components then todo "Definition reference" "!!" node.location
   else match components with
   | [] -> conversion_failure "Unexpected empty definition reference" node.location
@@ -1183,7 +1183,7 @@ and convert_recursive_decl (xml : Xml.user_defined_op_kind) : hint * Expr.T.shap
 and convert_unit_user_defined_op_kind (xml: Xml.user_defined_op_kind) (enclosing_module_name : string) : Module.T.modunit list =
   (* Skip operators inlined into this module by EXTENDS or INSTANCE *)
   if (resolve_module_node xml.node xml.originalModule).name <> enclosing_module_name then [] else
-  if String.contains xml.name '!' then [] else
+  if xml.name <> "!!" && String.contains xml.name '!' then [] else
   let definition = Definition (
       convert_user_defined_op_kind xml,
       User,
