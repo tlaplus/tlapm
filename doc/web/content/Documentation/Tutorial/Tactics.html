@@ -99,9 +99,9 @@
   <div class="hr"></div>
 
   <p><span style="font-weight:bold">Note</span>: the Z3 solver is
-    distributed with TLAPS. If you want to use CVC4
+    distributed with TLAPS. If you want to use cvc5
     you have to download and install it from
-    <a href="https://cvc4.github.io">CVC4</a>. Please check that
+    <a href="https://cvc5.github.io">cvc5</a>. Please check that
     you are allowed to install a version according to the licensing
     conditions of these solvers, and make sure
     that the executables are in your <code>$PATH</code>.</p>
@@ -148,21 +148,23 @@
   </table>
 
   <p>In order to
-  invoke <a href="https://cvc4.github.io">CVC4</a>, use
-  the <code>CVC4</code> or <code>CVC4T</code> identifiers in
+  invoke <a href="https://cvc5.github.io">cvc5</a>, use
+  the <code>CVC5</code> or <code>CVC5T</code> identifiers in
   a <code><span class="purple">USE</span></code> or
   <code><span class="purple">BY</span></code> clause (but remember
-  that CVC4 is not distributed with TLAPS).</p>
+  that cvc5 is not distributed with TLAPS).
+  <code>CVC4</code> and <code>CVC4T</code> are older names for the
+  same backend.</p>
 
   <table class="listing" cellspacing="5px" cellpadding="5px"
          style="margin-left:50px;">
     <tr>
-      <td><span class="listing sole"><span class="purple">BY</span> CVC4</span></td>
-      <td>Call CVC4 backend with default timeout of 5 seconds.</td>
+      <td><span class="listing sole"><span class="purple">BY</span> CVC5</span></td>
+      <td>Call cvc5 with the default timeout of 5 seconds.</td>
     </tr>
     <tr>
-      <td><span class="listing sole"><span class="purple">BY</span> CVC4T(60)  </span></td>
-      <td>Call CVC4 with a different timeout.</td>
+      <td><span class="listing sole"><span class="purple">BY</span> CVC5T(60)  </span></td>
+      <td>Call cvc5 with a different timeout.</td>
     </tr>
   </table>
 
@@ -179,7 +181,7 @@
     box as follows:
     <table frame="box" rules="all">
       <tr><th>solver</th><th>text box contents</th></tr>
-      <tr><td>CVC4</td><td><code>--solver 'cvc4 -L smt "$file"'</code></td></tr>
+      <tr><td>cvc5</td><td><code>--solver 'cvc5 --lang smt2 "$file"'</code></td></tr>
       <tr><td>Z3 (Windows)</td><td><code>--solver 'z3 /smt2 "$file"'</code></td></tr>
       <tr><td>Z3 (Linux, MacOS)</td><td><code>--solver 'z3 -smt2 "$file"'</code></td></tr>
     </table></li>
@@ -194,7 +196,7 @@
     file name. Here are a few examples:
     <table frame="box" rules="all">
       <tr><th>solver</th><th>command line</th></tr>
-      <tr><td>CVC4</td><td><code>cvc4 -L smt "$file"</code></td></tr>
+      <tr><td>cvc5</td><td><code>cvc5 --lang smt2 "$file"</code></td></tr>
       <tr><td>Z3 (Windows)</td><td><code>z3 /smt2 "$file"</code></td></tr>
       <tr><td>Z3 (Linux, MacOS)</td><td><code>z3 -smt2 "$file"</code></td></tr>
     </table></li>
@@ -206,7 +208,7 @@
     add the line
   <table>
     <tr><td>
-    <span class="listing sole">export TLAPM_SMT_SOLVER='cvc4 -lang smt2 "$file"' </span>
+    <span class="listing sole">export TLAPM_SMT_SOLVER='cvc5 --lang smt2 "$file"' </span>
     </td></tr></table>
     to your shell's startup file (<code>.bashrc</code>).</li>
   </p>

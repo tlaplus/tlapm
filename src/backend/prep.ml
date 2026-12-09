@@ -771,7 +771,7 @@ let smt_solve ?(rlimit=None) ob org_ob f res_cont =
 
 
 let cvc3_solve ob org_ob f res_cont =
-  gen_smt_solve ".smt" Params.cvc4 "CVC4" (Smtlib.pp_print_obligation ~solver:"CVC4")
+  gen_smt_solve ".smt" Params.cvc5 "cvc5" (Smtlib.pp_print_obligation ~solver:"CVC5")
                 (Method.Cvc33 f) ob org_ob f res_cont ";;"
 
 
@@ -1051,7 +1051,7 @@ let prove_with ob org_ob meth save =  (* FIXME add success fuction *)
      vprintf "(* ... using Z3(v3) *)\n" ;
      z3_solve ~rlimit ob org_ob f res_cont
   | Method.Cvc33 f ->
-     vprintf "(* ... using CVC4(v3) *)\n" ;
+     vprintf "(* ... using cvc5 *)\n" ;
      cvc3_solve ob org_ob f res_cont
   | Method.Yices3 f ->
      vprintf "(* ... using Yices(v3) *)\n" ;
@@ -1564,7 +1564,7 @@ let compute_meth def args usept =
   | Some "z33" ->
      let (tmo, r) = smt_budget Method.default_smt2_timeout in
      Method.Z33 (tmo, r)
-  | Some "cvc33" ->
+  | Some "cvc33" | Some "cvc5" ->
      let tmo = Option.default Method.default_smt2_timeout !timeout in
      Method.Cvc33 tmo
   | Some "yices3" ->

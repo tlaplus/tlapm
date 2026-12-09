@@ -218,11 +218,11 @@ let zenon =
   make_exec "zenon" "zenon -p0 -x tla -oisar -max-time 1d \"$file\"" "zenon -v"
 
 
-let cvc4 =
+let cvc5 =
   if Sys.os_type = "Cygwin" then
-    make_exec "cvc4" "cvc4 --lang=smt2 \"$winfile\"" "cvc4 --version"
+    make_exec "cvc5" "cvc5 --lang smt2 \"$winfile\"" "cvc5 --version"
   else
-    make_exec "cvc4" "cvc4 --lang=smt2 \"$file\"" "cvc4 --version"
+    make_exec "cvc5" "cvc5 --lang smt2 \"$file\"" "cvc5 --version"
 
 
 let yices = make_exec "yices" "yices -tc \"$file\"" "yices --version"
@@ -352,7 +352,7 @@ let mk_meth name timeout =
   | "z3" ->
      let timeout = Option.default Method.default_smt2_timeout timeout in
      Method.Z33 (timeout, None)
-  | "cvc4" ->
+  | "cvc5" ->
      let timeout = Option.default Method.default_smt2_timeout timeout in
      Method.Cvc33 timeout
   | "yices" ->
@@ -387,7 +387,7 @@ let parse_default_methods s =
     printf "  force   -- Isabelle with \"force\" tactic\n";
     printf "  smt     -- Default SMT solver\n";
     printf "  z3      -- Z3\n";
-    printf "  cvc4    -- CVC4\n";
+    printf "  cvc5    -- cvc5\n";
     printf "  yices   -- Yices\n";
     printf "  verit   -- VeriT\n";
     printf "  spass   -- SPASS\n";
@@ -560,7 +560,7 @@ let configuration err toolbox force =
     @ List.flatten (List.map (external_tool_config err force)
                              [("Isabelle", isabelle);
                               ("zenon", zenon);
-                              ("CVC4", cvc4);
+                              ("cvc5", cvc5);
                               ("Yices", yices);
                               ("Z3", z3);
                               ("VeriT", verit);

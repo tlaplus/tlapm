@@ -31,7 +31,7 @@ val zenon: exec
 val isabelle_success_string: string
 val isabelle: exec
 val smt: exec
-val cvc4: exec
+val cvc5: exec
 val yices: exec
 val z3: exec
 val verit: exec

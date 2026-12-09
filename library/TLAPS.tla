@@ -50,17 +50,20 @@ SMTT(X) == TRUE (*{ by (prover:"smt3"; timeout:@) }*)
 
 
 (**************************************************************************)
-(* Backend pragma: CVC4 SMT solver                                        *)
+(* Backend pragma: cvc5 SMT solver                                        *)
 (*                                                                        *)
-(* These methods translate the proof obligation to SMTLIB2 and call CVC4. *)
+(* These methods translate the proof obligation to SMTLIB2 and call cvc5. *)
 (**************************************************************************)
 
-(* The CVC3* methods are here for backward compatibility. They call CVC4. *)
-CVC3 == TRUE (*{ by (prover: "cvc33") }*)
-CVC3T(X) == TRUE (*{ by (prover:"cvc33"; timeout:@) }*)
+(* CVC3* and CVC4* are kept for backward compatibility. They call cvc5. *)
+CVC3 == TRUE (*{ by (prover: "cvc5") }*)
+CVC3T(X) == TRUE (*{ by (prover:"cvc5"; timeout:@) }*)
 
-CVC4 == TRUE (*{ by (prover: "cvc33") }*)
-CVC4T(X) == TRUE (*{ by (prover:"cvc33"; timeout:@) }*)
+CVC4 == TRUE (*{ by (prover: "cvc5") }*)
+CVC4T(X) == TRUE (*{ by (prover:"cvc5"; timeout:@) }*)
+
+CVC5 == TRUE (*{ by (prover: "cvc5") }*)
+CVC5T(X) == TRUE (*{ by (prover:"cvc5"; timeout:@) }*)
 
 
 (**************************************************************************)

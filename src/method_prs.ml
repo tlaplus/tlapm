@@ -105,7 +105,7 @@ and isa_smt3 = ident "smt3" <!> Smt3 (default_smt2_timeout, None)
 
 and isa_z33 = ident "z33" <!> Z33 (default_smt2_timeout, None)
 
-and isa_cvc33 = ident "cvc33" <!> Cvc33 default_smt2_timeout
+and isa_cvc33 = (ident "cvc33" <|> ident "cvc5") <!> Cvc33 default_smt2_timeout
 
 and isa_yices3 = ident "yices3" <!> Yices3 default_smt2_timeout
 
