@@ -1,4 +1,4 @@
------------------------ MODULE quotient_remainder_stest ----------------------
+----------------------- MODULE quotient_remainder_1_stest --------------------
 
 \* The following used to be proved when
 \* --debug disable_arithmetic was used.

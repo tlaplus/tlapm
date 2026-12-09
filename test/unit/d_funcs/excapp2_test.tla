@@ -1,4 +1,4 @@
----- MODULE excapp_test ----
+---- MODULE excapp2_test ----
 
 EXTENDS TLAPS
 
