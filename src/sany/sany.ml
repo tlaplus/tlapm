@@ -1026,6 +1026,12 @@ and convert_definition_reference (node : Xml.node) (name : string) (op_or_apply 
     defined in the standard modules.
 *)
 and convert_user_defined_op_appl (apply : Xml.op_appl_node) (op : Xml.user_defined_op_kind) : Expr.T.expr =
+  (* SANY represents a subexpression with arguments for its binders, like
+     F!(x, y), as an application of a LAMBDA operator *)
+  if op.name = "LAMBDA" then Apply (
+      convert_lambda op,
+      List.map (convert_expression_or_operator_argument apply.node) apply.operands
+    ) |> attach_props apply.node else
   convert_definition_reference apply.node op.name (`Apply apply.operands)
 
 (** Conversion of reference to in-scope operator parameters, such as in
