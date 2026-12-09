@@ -1189,7 +1189,66 @@ and convert_user_defined_op_kind (op : Xml.user_defined_op_kind) : Expr.T.defn =
   | params ->
     Lambda (List.map (convert_leibniz_param_node op.node) params, body)
     |> attach_props op.node
-  in Operator (attach_props op.node (tlapm_name op.name), expr) |> attach_props op.node
+  in
+  let name = attach_props op.node (tlapm_name op.name) in
+  match leading_pragma op.precomments with
+  | None -> Operator (name, expr) |> attach_props op.node
+  | Some pragma -> Bpragma (name, expr, convert_backend_pragma op.node pragma) |> attach_props op.node
+
+(** The backend pragma of a definition, written in line comments right
+    before it, like
+      \* (*{ by (prover:"smt3") }*)
+      SMT == TRUE (*{ by (prover:"smt3") }*)
+    TLAPM's parser reads the pragma after the body, which SANY doesn't
+    export, and rejects a pragma before the definition unless it is in a
+    comment. A pragma after the body of the previous definition is among the
+    comments SANY exports before this one, which is why only line comments
+    are considered. A pragma may span several line comments.
+*)
+and leading_pragma (precomments : string option) : string option =
+  let line_comment line =
+    let line = String.trim line in
+    if String.starts_with ~prefix:"\\*" line
+    then Some (String.sub line 2 (String.length line - 2))
+    else None
+  in
+  (* The line comments ending the comments before the definition, which
+     SANY joins with newlines *)
+  let rec trailing_line_comments acc = function
+    | line :: lines -> (
+        match line_comment line with
+        | Some text -> trailing_line_comments (text :: acc) lines
+        | None -> acc)
+    | [] -> acc
+  in
+  let rec from_last_pragma_start = function
+    | [] -> None
+    | text :: rest as texts -> (
+        match from_last_pragma_start rest with
+        | Some _ as pragma -> pragma
+        | None when String.starts_with ~prefix:"(*{" (String.trim text) -> Some texts
+        | None -> None)
+  in
+  match precomments with
+  | None -> None
+  | Some precomments ->
+    let texts = trailing_line_comments [] (List.rev (String.split_on_char '\n' precomments)) in
+    match from_last_pragma_start texts with
+    | Some texts ->
+      let pragma = String.trim (String.concat "\n" texts) in
+      if String.ends_with ~suffix:"}*)" pragma then Some pragma else None
+    | None -> None
+
+(** Parses a backend pragma like (*{ by (prover:"smt3") }*) with TLAPM's
+    parser.
+*)
+and convert_backend_pragma (node : Xml.node) (pragma : string) : (hint * backend_args) list list =
+  (* TLAPM's lexer rejects tabs *)
+  let text = String.map (fun c -> if c = '\t' then ' ' else c) pragma in
+  let (flex, _) = Alexer.lex_string text in
+  match Tla_parser.P.run (Tla_parser.P.use Expr.Parser.read_new_method) ~init:Tla_parser.init ~source:flex with
+  | Some args -> args
+  | None -> conversion_failure ("Invalid backend pragma " ^ pragma) node.location
 
 (** Builds the (hint, shape) pair RECURSIVE declarations are made of, from
     the same name/arity fields a non-recursive definition would use.

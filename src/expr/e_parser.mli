@@ -20,6 +20,7 @@ val colon_expr:
 val expr : bool -> expr lprs
 val bounds : bool -> bound list lprs
 val defn : bool -> defn lprs
+val read_new_method : (Util.hint * backend_args) list list lprs
 val instance : bool -> instance lprs
 val subst : bool -> (Util.hint * expr) list lprs
 val hyp : bool -> hyp lprs

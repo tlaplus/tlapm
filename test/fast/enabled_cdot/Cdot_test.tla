@@ -7,10 +7,14 @@ Including them here to compare the number of definitions
 with when extending the module `TLAPS`.
 *)
 
+\* (*{ by (prover:"zenon") }*)
 Zenon == TRUE (*{ by (prover:"zenon") }*)
 
+\* (*{ by (prover:"expandenabled") }*)
 ExpandENABLED == TRUE  (*{ by (prover:"expandenabled") }*)
+\* (*{ by (prover:"expandcdot") }*)
 ExpandCdot == TRUE  (*{ by (prover:"expandcdot") }*)
+\* (*{ by (prover:"autouse") }*)
 AutoUSE == TRUE  (*{ by (prover:"autouse") }*)
 
 
