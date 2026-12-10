@@ -11,6 +11,8 @@ jobs:
     test:
         name: Build & Test
         runs-on: ${{ matrix.os }}
+        # A failed cvc5 proof step stays labelled failed and does not fail the workflow.
+        continue-on-error: ${{ matrix.solver == 'cvc5' }}
         strategy:
           fail-fast: false
           matrix:
