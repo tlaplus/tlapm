@@ -1,4 +1,4 @@
----- MODULE usedef_test ----
+---- MODULE usefact_test ----
 
 EXTENDS TLAPS
 

@@ -1,4 +1,4 @@
----- MODULE recorddom_test ----
+---- MODULE recordext_test ----
 
 EXTENDS TLAPS
 

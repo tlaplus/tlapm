@@ -1,4 +1,4 @@
----- MODULE intlit_test ----
+---- MODULE intlit1_test ----
 
 EXTENDS TLAPS, Integers
 

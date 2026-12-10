@@ -1,4 +1,4 @@
------------------- MODULE ENABLEDaxioms_conj_visible_actions_test --------------
+------------------ MODULE ENABLEDaxioms_conj_visible_actions_fail_test ---------
 (* Test that when in `ENABLED (A /\ B)` the operators are visible, but have
 primed variables in common, then the proof directive `ENABLEDaxioms` does not
 distribute `ENABLED` over conjunction.
