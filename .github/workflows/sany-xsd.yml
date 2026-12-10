@@ -1,0 +1,29 @@
+name: SANY XML schema
+# The SANY parser backend reads tla2tools.jar's XML export, and the build
+# relies on doc/web/sany.xsd to know its format. Check that this copy is
+# the schema of the tla2tools.jar tlapm uses, on changes and weekly, since
+# the rolling release of tla2tools.jar can change independently of tlapm.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+jobs:
+  check:
+    name: Compare doc/web/sany.xsd with tla2tools.jar
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Clone repo
+        uses: actions/checkout@v6
+      - name: Compare schemas
+        run: |
+          url=$(sed -n 's/^TLA_TOOLS_JAR_URL=//p' deps/tla2tools.jar/Makefile)
+          wget -nv "$url" -O "$RUNNER_TEMP/tla2tools.jar"
+          unzip -p "$RUNNER_TEMP/tla2tools.jar" tla2sany/xml/sany.xsd > "$RUNNER_TEMP/sany.xsd"
+          if ! diff -u doc/web/sany.xsd "$RUNNER_TEMP/sany.xsd"; then
+            echo "::error file=doc/web/sany.xsd::doc/web/sany.xsd differs from the schema in $url; update it and check the SANY XML reader (src/sany/xml.ml)."
+            exit 1
+          fi
