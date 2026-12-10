@@ -49,24 +49,41 @@ type tree =
   | IValue of int
 [@@deriving show]
 
+(** Elements of type xs:integer in SANY's XML schema whose text is kept as an
+    [SValue], like the text of every element of another type: their value
+    may not fit OCaml's native int, or their digits matter as written (for
+    example, the fractional part of 1.05 is 05).
+*)
+let integer_text_elements = [
+  "IntValue"; "mantissa"; "exponent"; "integralPart"; "fractionalPart";
+]
+
+(** Elements whose text is read as an [IValue]: the other elements of type
+    xs:integer in SANY's XML schema, doc/web/sany.xsd.
+*)
+let int_elements =
+  List.filter
+    (fun name -> not (List.mem name integer_text_elements))
+    Sany_xsd.integer_elements
+
 (** Uses the Xmlm library to parse an XML string into the simple XML tree
     representation defined above. If SANY's XML output format is ever changed
     to make use of attributes or namespaces, this function and the tree type
     will both need to be updated accordingly.
-
-    Text is only turned into an [IValue] if it is the canonical writing of
-    that integer, so that no information is lost: for example "05" (the
-    fractional part of 1.05, or a string literal) stays an [SValue].
 *)
 let str_to_xml (xml_str: string) : (tree, (string option * string)) result =
   try
     let xml = Xmlm.make_input (`String (0, xml_str)) in
-    let el (((_namespace, name), _attributes) : tag) (children : tree list) = Node (name, children) in
-    let data (s : string) =
-      match int_of_string_opt s with
-      | Some n when string_of_int n = s -> IValue n
-      | _ -> SValue s
+    let el (((_namespace, name), _attributes) : tag) (children : tree list) =
+      match children with
+      | [SValue s] when List.mem name int_elements -> (
+          match int_of_string_opt s with
+          | Some n -> Node (name, [IValue n])
+          | None -> invalid_arg (Printf.sprintf "SANY XML: %s is not an integer: %S" name s)
+        )
+      | _ -> Node (name, children)
     in
+    let data (s : string) = SValue s in
     let _, tree = Xmlm.input_doc_tree ~el ~data xml in Ok tree
   with Xmlm.Error ((line, column), err) ->
     Error (Some (Printf.sprintf "Line: %d, Column: %d" line column), "XML parsing failed: " ^ Xmlm.error_message err)
@@ -177,13 +194,6 @@ let extract_inline_definition_opt (node, children : node * tree list) : (node * 
   | Node ("definition", [Node ("TheoremDefRef", [Node ("UID", [IValue uid])])]) :: children -> (node, Some uid, children);
   | _ -> (node, None, children)
 
-(** Text of a node holding digits, which may not fit OCaml's native int
-    (e.g. long radix-prefixed numerals, tlaplus/tlaplus#1419). *)
-let text_of_int_value : tree -> string option = function
-  | IValue v -> Some (string_of_int v)
-  | SValue v -> Some v
-  | Node _ -> None
-
 type decimal_node = {
   node : node;
   integralPart : string;
@@ -196,13 +206,9 @@ let xml_to_decimal_node (children : tree list) : decimal_node =
   | node, [
       Node ("mantissa", [_]);
       Node ("exponent", [_]);
-      Node ("integralPart", [integralPart]);
-      Node ("fractionalPart", [fractionalPart]);
-    ] -> (
-      match text_of_int_value integralPart, text_of_int_value fractionalPart with
-      | Some integralPart, Some fractionalPart -> { node; integralPart; fractionalPart }
-      | _ -> ls_conversion_failure __FUNCTION__ children
-    )
+      Node ("integralPart", [SValue integralPart]);
+      Node ("fractionalPart", [SValue fractionalPart]);
+    ] -> { node; integralPart; fractionalPart }
   | _ -> ls_conversion_failure __FUNCTION__ children
 
 type 'a literal = {
@@ -213,11 +219,7 @@ type 'a literal = {
 
 let xml_to_numeral_node (children : tree list) : string literal =
   match extract_inline_node children with
-  | node, [Node ("IntValue", [v])] -> (
-      match text_of_int_value v with
-      | Some value -> {node; value}
-      | None -> ls_conversion_failure __FUNCTION__ children
-    )
+  | node, [Node ("IntValue", [SValue value])] -> {node; value}
   | _ -> ls_conversion_failure __FUNCTION__ children
 
 let xml_to_string_node (children : tree list) : string literal =
@@ -225,8 +227,6 @@ let xml_to_string_node (children : tree list) : string literal =
   | node, [Node ("StringValue", [SValue value])] -> {node; value}
   (* In the case of an empty string "", node has no children *)
   | node, [Node ("StringValue", [])] -> {node; value = ""}
-  (* Sometimes strings can accidentally be converted into integers! *)
-  | node, [Node ("StringValue", [IValue value])] -> {node; value = Int.to_string value}
   | node, _ -> ls_conversion_failure __FUNCTION__ children
 
 let%test_module "SANY XML numbers and strings" = (module struct
@@ -251,13 +251,19 @@ let%test_module "SANY XML numbers and strings" = (module struct
     | Node ("StringNode", children) -> (xml_to_string_node children).value = "05"
     | _ -> false
 
-  let%test "canonical integers are still parsed as IValue" =
+  let%test "integer elements are parsed as IValue" =
     parse "<UID>42</UID>" = Node ("UID", [IValue 42])
 
-  let%test "non-canonical integers are kept as text" =
+  let%test "the text of other elements is kept as written" =
     List.for_all
       (fun s -> parse ("<v>" ^ s ^ "</v>") = Node ("v", [SValue s]))
-      ["05"; "0x1F"; "1_000"; "+5"]
+      ["42"; "05"; "0x1F"; "1_000"; "+5"]
+
+  let%test "numerals are kept as text" =
+    match parse "<NumeralNode><IntValue>123456789012345678901234567890</IntValue></NumeralNode>" with
+    | Node ("NumeralNode", children) ->
+      (xml_to_numeral_node children).value = "123456789012345678901234567890"
+    | _ -> false
 end)
 
 type leibniz_param = {
