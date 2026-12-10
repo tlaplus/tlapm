@@ -1,0 +1,7 @@
+(rule
+ (target sany_xsd.ml)
+ (deps %{project_root}/doc/web/sany.xsd)
+ (action
+  (with-stdout-to
+   %{target}
+   (run %{exe:../../tools/sany_xsd/gen_sany_xsd.exe} %{deps}))))

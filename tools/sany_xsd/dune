@@ -1,0 +1,5 @@
+; Generates OCaml definitions from SANY's XML schema (doc/web/sany.xsd).
+
+(executable
+ (name gen_sany_xsd)
+ (libraries xmlm))
