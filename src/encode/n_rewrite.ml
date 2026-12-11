@@ -378,7 +378,7 @@ let elim_multiarg_visitor = object (self : 'self)
         let dfs =
           List.mapi begin fun i v ->
             Operator (v, FcnApp (
-              Ix 1 %% [], [ Num (string_of_int (i + 1), "") %% [] ]
+              Ix (i + 1) %% [], [ Num (string_of_int (i + 1), "") %% [] ]
             ) %% []) %% []
           end vs
         in
