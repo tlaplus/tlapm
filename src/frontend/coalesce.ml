@@ -32,12 +32,28 @@ let string_to_base32 s =
     Base32.encode_string ~pad:false (Digest.string s)
 
 
-(* to fix it to use Ix instead of variable names *)
-let crypthash scx cx e =
+let crypthash hyps cx e =
+    let outer_depth = Deque.size hyps in
+    let visitor = object
+        inherit [unit] Expr.Visit.map as super
+
+        method expr ((_, cx) as scx) e = match e.core with
+            | Ix n when n > 0 && n <= Deque.size cx ->
+                let position = Deque.size cx - n in
+                (* Bound indices are relative to their local scope. Positions
+                   of surrounding declarations survive added hypotheses. *)
+                let name =
+                    if position >= outer_depth then Printf.sprintf "\000bound%d" n
+                    else Printf.sprintf "\000free%d:%s" position
+                        (hyp_name (get_val_from_id cx n)) in
+                Opaque name @@ e
+            | _ -> super#expr scx e
+    end in
+    let e = visitor#expr ((), hyps) e in
     let s =
         let b = Buffer.create 10 in
         let fmt = Format.formatter_of_buffer b in
-        Expr.Fmt.pp_print_expr (scx, cx) fmt e ;
+        Expr.Fmt.pp_print_expr (hyps, cx) fmt e ;
         Format.pp_print_flush fmt () ;
         Buffer.contents b
     in
@@ -64,7 +80,7 @@ let indexed_args args =
     List.mapi (fun i x -> (n - i, x)) args
 
 
-let coalesce_operator cx op args =
+let operator_key op args =
     let nm = match op.core with
         | Operator (nm, _) -> nm
         | _ -> failwith "expected operator" in
@@ -79,8 +95,11 @@ let coalesce_operator cx op args =
             arg in
         List.map map_fun (indexed_args args) in
     let op_ = Opaque nm.core @@ nm in
-    let expr_ = Apply (op_, args) @@ op in
-    coalesce cx expr_
+    Apply (op_, args) @@ op
+
+
+let coalesce_operator cx op args =
+    coalesce cx (operator_key op args)
 
 
 let coalesce_apply cx expr =
@@ -313,8 +332,33 @@ let compute_vars cx e =
     vars_visitor#compute cx e
 
 
+let coalesce_defined_operator (rigid_binders, cx) op args =
+    let key = operator_key op args in
+    let dependencies =
+        if rigid_binders = [] then []
+        else
+            Expr.Collect.fvs key
+            |> Util.Coll.Is.elements
+            |> List.filter (fun n -> List.mem (Deque.size cx - n) rigid_binders) in
+    (* Each captured binder gets the same slot in the key and argument list. *)
+    let key_cx = List.fold_left (fun cx (slot, n) ->
+        let name = noprops (Printf.sprintf "\000rigid%d" slot) in
+        Deque.alter ~backwards:true cx (n - 1) (fun _ -> From_hint.make_fresh name Constant)
+    ) cx (indexed_args dependencies) in
+    (coalesce key_cx key, List.map (fun n -> noprops (Ix n)) dependencies)
+
+
 let coalesce_modal_visitor = object (self)
-    inherit [unit] Expr.Visit.map_visible_hyp as super
+    inherit [int list] Expr.Visit.map_visible_hyp as super
+
+    (* The expression visitor uses this method for local binders. Its
+       hypothesis visitor adds sequent declarations directly to the context. *)
+    method adj (rigid_binders, cx) h =
+        let rigid_binders = match h.core with
+            | Fresh (_, Shape_expr, (Constant | Unknown), _) ->
+                Deque.size cx :: rigid_binders
+            | _ -> rigid_binders in
+        super#adj (rigid_binders, cx) h
 
     method expr ((_, cx) as scx) e =
         match e.core with
@@ -359,8 +403,9 @@ let coalesce_modal_visitor = object (self)
                 if not_to_coalesce then
                     super#expr scx e
                 else begin
-                    Apply (coalesce_operator cx op args,
-                        List.map (self#expr scx) args) @@ e end
+                    let op, dependencies = coalesce_defined_operator scx op args in
+                    Apply (op, List.map (self#expr scx) args @ dependencies) @@ e
+                end
             | Flex _ -> super#expr scx e
             | Fresh (op_name, _, kind, _) ->
                 begin
@@ -393,5 +438,5 @@ end
 
 let coalesce_modal cx e =
     let e = rename_with_loc cx e in
-    let scx = ((), cx) in
+    let scx = ([], cx) in
     coalesce_modal_visitor#expr scx e
