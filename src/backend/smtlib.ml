@@ -336,6 +336,9 @@ and fmt_expr cx oe =
   | Let ([], e) ->
       fmt_expr cx e
 
+  | Let (d :: (_ :: _ as ds), e) ->
+      fmt_expr cx (Let ([ d ], Let (ds, e) %% []) @@ oe)
+
   | Let (ds, e) ->
       let ncx, vs =
         let rec f acc_cx acc_vs ds =

@@ -347,6 +347,9 @@ and pp_print_thf_quant cx ff oe =
 
 and pp_print_thf_let cx ff oe =
   match oe.core with
+  | Let (d :: (_ :: _ as ds), e) ->
+      pp_print_thf_let cx ff (Let ([ d ], Let (ds, e) %% []) @@ oe)
+
   | Let (ds, e) ->
       let ncx, vs =
         let rec f acc_cx acc_vs ds =
