@@ -382,6 +382,7 @@ let elim_multiarg_visitor = object (self : 'self)
             ) %% []) %% []
           end vs
         in
+        let e = subst#expr (Subst.bumpn (List.length vs) (Subst.shift 1)) e in
         let e = Let (dfs, e) %% [] in
         Fcn ([ v, Constant, Domain b ], e) @@ oe
 
