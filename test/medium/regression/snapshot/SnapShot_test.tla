@@ -825,7 +825,30 @@ THEOREM Invariance == Spec => []Inv
         PROVE  Inv'
     <3> USE <2>7
     <3>1. TypeOK'
-      BY SMT DEF TypeOK, c, NUnion
+      <4>1. result' \in [Proc -> SUBSET Proc]
+        BY SMT DEF TypeOK, c
+      <4>2. myVals' \in [Proc -> SUBSET Val]
+        BY SMT DEF TypeOK, c
+      <4>3. pc' \in [Proc -> {"a", "b", "c", "d", "e"}]
+        BY SMT DEF TypeOK, c
+      <4>4. A2' \in [Nat -> SUBSET Proc]
+        BY SMT DEF TypeOK, c
+      <4>5. A3' \in [Nat -> SUBSET Val]
+        BY SMT DEF TypeOK, c
+      <4>6. known' \in [Proc -> SUBSET Val]
+        BY SMT DEF TypeOK, c, NUnion
+      <4>7. nbpart' \in [Proc -> Nat]
+        BY SMT DEF TypeOK, c
+      <4>8. lnbpart' \in [Proc -> Nat]
+        BY SMT DEF TypeOK, c
+      <4>9. notKnown' \in [Proc -> SUBSET Nat]
+        BY SMT DEF TypeOK, c
+      <4>10. out' \in [Proc -> SUBSET Val]
+        BY SMT DEF TypeOK, c
+      <4>11. nextout' \in [Proc -> SUBSET Val]
+        BY SMT DEF TypeOK, c, NUnion
+      <4>12. QED
+        BY <4>1, <4>2, <4>3, <4>4, <4>5, <4>6, <4>7, <4>8, <4>9, <4>10, <4>11 DEF TypeOK
     <3>2. Inv1'
       <4>1. ASSUME NEW q \in Proc
             PROVE  Inv1!1!(q)'
@@ -1645,12 +1668,16 @@ THEOREM Spec => S!BigSpec
   <2>3. S!Init!3
     BY SMT DEF Init
   <2>4. S!Init!4
-    <3>1. NUnion(A2) = {}
-      BY SMT DEF NUnion, Init
-    <3>2. Cardinality({}) = 0
-      BY EmptySetCardinality, SMT
-    <3>3. QED
-      BY <3>1, <3>2 DEF Init, pcBar
+    <3>1. \A p \in Proc : pc[p] = "a"
+      BY SMT DEF Init
+    <3>2. \A p \in Proc : pcBar[p] = "A"
+      BY <3>1, SMT DEF pcBar
+    <3>3. [p \in Proc |-> pcBar[p]] = [self \in Proc |-> "A"]
+      BY <3>2, SMT
+    <3>4. pcBar = [i \in Proc |-> pcBar[i]]
+      BY pcBarFcn, SMT
+    <3>5. QED
+      BY <3>3, <3>4, SMT
   <2>5. QED
     BY <2>1, <2>2, <2>3, <2>4, SMT DEF S!Init
 

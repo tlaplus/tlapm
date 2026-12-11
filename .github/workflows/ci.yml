@@ -11,6 +11,8 @@ jobs:
     test:
         name: Build & Test
         runs-on: ${{ matrix.os }}
+        # A failed cvc5 proof step stays labelled failed and does not fail the workflow.
+        continue-on-error: ${{ matrix.solver == 'cvc5' }}
         strategy:
           fail-fast: false
           matrix:
@@ -20,7 +22,9 @@ jobs:
               - macos-latest
             ocaml-compiler:
               - '5.5.2'
-            # Every proof check runs. A failed check fails the job.
+            solver:
+              - z3
+              - cvc5
         env:
           EXAMPLES_DIR: "tlaplus-examples"
           DEPS_DIR: "tlaplus-examples/deps"
@@ -61,6 +65,27 @@ jobs:
                   fi
                 done
                 exit 1
+            - name: Install cvc5
+              if: matrix.solver == 'cvc5'
+              env:
+                GH_TOKEN: ${{ github.token }}
+              run: |
+                case "${{ runner.os }}-${{ runner.arch }}" in
+                  Linux-X64) asset=cvc5-Linux-x86_64-static ;;
+                  Linux-ARM64) asset=cvc5-Linux-arm64-static ;;
+                  macOS-ARM64) asset=cvc5-macOS-arm64-static ;;
+                  macOS-X64) asset=cvc5-macOS-x86_64-static ;;
+                  *) echo "no cvc5 build for ${{ runner.os }} ${{ runner.arch }}" >&2; exit 1 ;;
+                esac
+                ver=cvc5-1.4.2
+                mkdir -p "$RUNNER_TEMP/cvc5"
+                gh release download "$ver" --repo cvc5/cvc5 \
+                  --pattern "${asset}.zip" --output "$RUNNER_TEMP/cvc5.zip" --clobber
+                unzip -q "$RUNNER_TEMP/cvc5.zip" -d "$RUNNER_TEMP/cvc5"
+                bindir="$RUNNER_TEMP/cvc5/$asset/bin"
+                echo "$bindir" >> "$GITHUB_PATH"
+                echo 'TLAPM_SMT_SOLVER=cvc5 --lang smt2 "$file"' >> "$GITHUB_ENV"
+                "$bindir/cvc5" --version
             - name: Run tests
               id: tests
               if: ${{ !cancelled() }}
@@ -75,7 +100,7 @@ jobs:
               if: ${{ !cancelled() && hashFiles('_build/default/test/test_reports/tmp/junit_soundness_tests.xml') != '' }}
               uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
               with:
-                name: Soundness tests (${{ matrix.os }}, OCaml ${{ matrix.ocaml-compiler }})
+                name: Soundness tests (${{ matrix.os }}, OCaml ${{ matrix.ocaml-compiler }}, ${{ matrix.solver }})
                 path: _build/default/test/test_reports/tmp/junit_soundness_tests.xml
                 reporter: java-junit
                 use-actions-summary: true
@@ -85,7 +110,7 @@ jobs:
               if: ${{ !cancelled() && hashFiles('_build/default/test/test_reports/tmp/junit_soundness_tests.xml') != '' }}
               uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
               with:
-                name: soundness-junit-${{ matrix.os }}-ocaml-${{ matrix.ocaml-compiler }}
+                name: soundness-junit-${{ matrix.os }}-ocaml-${{ matrix.ocaml-compiler }}-${{ matrix.solver }}
                 path: _build/default/test/test_reports/tmp/junit_soundness_tests.xml
                 if-no-files-found: ignore
             - name: show logs for each test file

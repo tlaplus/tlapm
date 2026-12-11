@@ -640,7 +640,20 @@ THEOREM Invariance == Spec => []Inv
             <7> result'[q] = result[q]
               BY <5>4, SMT DEF TypeOK
             <7> InvCI(q, P)
-              BY <6>2, SMT DEF InvC
+              <8>1. P \in PA1
+                BY <6>2, SMT
+              <8>2. Cardinality(result[q]) > 0
+                BY SMT
+              <8>3. \/ Cardinality(Snapshot(P)) > k
+                    \/ S \subseteq Snapshot(P)
+                <9>1. \A Q \in PA1 :
+                        \/ Cardinality(Snapshot(Q)) > k
+                        \/ S \subseteq Snapshot(Q)
+                  BY <8>2, SMT DEF InvC, Snapshot
+                <9>2. QED
+                  BY <8>1, <9>1, SMT DEF Snapshot
+              <8>4. QED
+                BY <8>3 DEF InvCI, InvC, Snapshot
             <7> QED
               BY <6>2, SMT
           <6>4. /\ \A i \in 0..Cardinality(known'[p]) : known'[p] = A1[i]
