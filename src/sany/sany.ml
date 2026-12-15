@@ -171,6 +171,15 @@ let convert_location ({column = (col_start, col_finish); line = (line_start, lin
   file = filename ^ ".tla";
 }
 
+(** The smallest location containing both given ones. Unlike Loc.merge, this
+    does not compare offsets, which converted locations lack.
+*)
+let merge_locations (l1 : Loc.locus) (l2 : Loc.locus) : Loc.locus =
+  let point = function Loc.Actual p -> (p.line, p.col) | Dummy -> (0, 0) in
+  { l1 with
+    start = if point l1.start <= point l2.start then l1.start else l2.start;
+    stop = if point l1.stop >= point l2.stop then l1.stop else l2.stop }
+
 (** An attempt to reduce code duplication between tuple & non-tuple bounds by
     wrapping them in a variant.
 *)
@@ -1530,7 +1539,7 @@ and convert_theorem_def_node (theorem_def_node : Xml.theorem_def_node) : Module.
 and convert_theorem_node (uid : int) (previous_proof_level : int) (thm : Xml.theorem_node) (enclosing_module : Xml.module_node) : Module.T.modunit option =
   (* Skip theorems inlined by EXTENDS or INSTANCE; TODO add originalModule field on SANY side *)
   if not (is_own_unit enclosing_module thm.node) then None else
-  let proof = convert_proof thm.node uid previous_proof_level thm.proof in
+  let proof = convert_proof ~after_theorem:true thm.node uid previous_proof_level thm.proof in
   Theorem (
     Option.map (fun uid -> let def = resolve_theorem_def_node thm.node uid in attach_props def.node def.name) thm.definition,
     convert_sequent thm.body,
@@ -1611,12 +1620,26 @@ and convert_label ?(in_assumption = false) (label : Xml.label_node) : Expr.T.exp
     meaningless but is required by subsequent TLAPM processing. Thus we just
     attach the incremented previous proof level and the reference UID.
 *)
-and convert_proof (enclosing_thm : Xml.node) (uid : int) (previous_proof_level : int) (proof : Xml.proof_node_group option) : Proof.T.proof =
+and convert_proof ?(after_theorem = false) (enclosing_thm : Xml.node) (uid : int) (previous_proof_level : int) (proof : Xml.proof_node_group option) : Proof.T.proof =
   let proof_name = Unnamed (previous_proof_level + 1, uid) in
+  (* Like TLAPM, locate a missing proof of a theorem right after it, and the
+     others without the PROOF keyword SANY includes. *)
+  let locate_at_end (node : Xml.node) (keyword : string) (value : 'a) : 'a wrapped =
+    match node.location with
+    | None -> noprops value
+    | Some loc ->
+      let loc = convert_location loc in
+      match keyword, loc.stop with
+      | "", _ -> Util.locate value (Loc.right_of loc)
+      | _, Actual stop ->
+        Util.locate value {loc with start = Actual {stop with col = stop.col - String.length keyword}}
+      | _, Dummy -> Util.locate value loc
+  in
   match proof with
+  | None when after_theorem -> Omitted Implicit |> locate_at_end enclosing_thm "" |> attach_proof_step_name proof_name
   | None -> Omitted Implicit |> attach_props enclosing_thm |> attach_proof_step_name proof_name
-  | Some Omitted node -> Omitted Explicit |> attach_props node |> attach_proof_step_name proof_name
-  | Some Obvious node -> Obvious |> attach_props node |> attach_proof_step_name proof_name
+  | Some Omitted node -> Omitted Explicit |> locate_at_end node "OMITTED" |> attach_proof_step_name proof_name
+  | Some Obvious node -> Obvious |> locate_at_end node "OBVIOUS" |> attach_proof_step_name proof_name
   | Some By proof -> convert_by_proof proof |> attach_proof_step_name proof_name
   | Some Steps proof -> convert_proof_steps uid proof
 
@@ -1657,14 +1680,27 @@ and convert_proof_steps (uid : int) ({node; proof_level; steps} : Xml.steps_proo
     | TheoremNodeRef uid ->
       let thm = resolve_theorem_node node uid in
       let step_name = convert_proof_step_name node uid proof_level thm.definition in
-      Qed (convert_proof thm.node uid (step_number step_name) thm.proof) |> attach_props thm.node
-      |> attach_proof_step_name step_name
+      let qed = Qed (convert_proof thm.node uid (step_number step_name) thm.proof) |> attach_props thm.node
+      |> attach_proof_step_name step_name in
+      (* Like TLAPM, note where the QED step is up to the QED keyword *)
+      (match thm.node.location, thm.body with
+       | Some loc, Expression (OpApplNode {node = {location = Some qed_loc; _}; _}) ->
+         Property.assign qed Proof.Parser.qed_loc_prop
+           (merge_locations (Loc.left_of (convert_location loc)) (convert_location qed_loc))
+       | _ -> qed)
     | _ -> conversion_failure "QED step must be a theorem node" node.location
-  in let steps, qed = split_last_ls node steps
-  in Steps (
-    List.map (convert_proof_step node proof_level) steps,
-    convert_qed_step qed
-  ) |> attach_props node |> attach_proof_step_name (Unnamed (proof_level, uid))
+  in let steps, qed = split_last_ls node steps in
+  let steps = List.map (convert_proof_step node proof_level) steps in
+  let qed = convert_qed_step qed in
+  (* Like TLAPM, locate the steps without the PROOF keyword SANY includes *)
+  let loc = List.fold_left (fun loc step -> match loc, Util.query_locus step with
+      | Some l, Some s -> Some (merge_locations l s)
+      | _ -> None) (Util.query_locus qed) steps in
+  let proof = Steps (steps, qed) in
+  (match loc with
+   | Some loc -> Util.locate proof loc
+   | None -> attach_props node proof)
+  |> attach_proof_step_name (Unnamed (proof_level, uid))
 
 (** Converts a specific proof step into the Proof.T.step variant expected by
     TLAPM. While TLAPM has thirteen proof variants as of this writing, SANY
