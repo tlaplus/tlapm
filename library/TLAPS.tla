@@ -23,6 +23,7 @@
 (* This method exists under this name for historical reasons.             *)
 (**************************************************************************)
 
+\* (*{ by (prover:"smt3") }*)
 SimpleArithmetic == TRUE (*{ by (prover:"smt3") }*)
 
 
@@ -45,7 +46,9 @@ SimpleArithmetic == TRUE (*{ by (prover:"smt3") }*)
 (* consume the budget still varies by machine. This is Z3-specific.        *)
 (**************************************************************************)
 
+\* (*{ by (prover:"smt3") }*)
 SMT == TRUE (*{ by (prover:"smt3") }*)
+\* (*{ by (prover:"smt3"; timeout:@) }*)
 SMTT(X) == TRUE (*{ by (prover:"smt3"; timeout:@) }*)
 
 
@@ -56,13 +59,19 @@ SMTT(X) == TRUE (*{ by (prover:"smt3"; timeout:@) }*)
 (**************************************************************************)
 
 (* CVC3* and CVC4* are kept for backward compatibility. They call cvc5. *)
+\* (*{ by (prover: "cvc5") }*)
 CVC3 == TRUE (*{ by (prover: "cvc5") }*)
+\* (*{ by (prover:"cvc5"; timeout:@) }*)
 CVC3T(X) == TRUE (*{ by (prover:"cvc5"; timeout:@) }*)
 
+\* (*{ by (prover: "cvc5") }*)
 CVC4 == TRUE (*{ by (prover: "cvc5") }*)
+\* (*{ by (prover:"cvc5"; timeout:@) }*)
 CVC4T(X) == TRUE (*{ by (prover:"cvc5"; timeout:@) }*)
 
+\* (*{ by (prover: "cvc5") }*)
 CVC5 == TRUE (*{ by (prover: "cvc5") }*)
+\* (*{ by (prover:"cvc5"; timeout:@) }*)
 CVC5T(X) == TRUE (*{ by (prover:"cvc5"; timeout:@) }*)
 
 
@@ -72,7 +81,9 @@ CVC5T(X) == TRUE (*{ by (prover:"cvc5"; timeout:@) }*)
 (* This method translates the proof obligation to Yices native language.  *)
 (**************************************************************************)
 
+\* (*{ by (prover: "yices3") }*)
 Yices == TRUE (*{ by (prover: "yices3") }*)
+\* (*{ by (prover:"yices3"; timeout:@) }*)
 YicesT(X) == TRUE (*{ by (prover:"yices3"; timeout:@) }*)
 
 (**************************************************************************)
@@ -81,7 +92,9 @@ YicesT(X) == TRUE (*{ by (prover:"yices3"; timeout:@) }*)
 (* This method translates the proof obligation to SMTLIB2 and calls veriT.*)
 (**************************************************************************)
 
+\* (*{ by (prover: "verit") }*)
 veriT == TRUE (*{ by (prover: "verit") }*)
+\* (*{ by (prover:"verit"; timeout:@) }*)
 veriTT(X) == TRUE (*{ by (prover:"verit"; timeout:@) }*)
 
 (**************************************************************************)
@@ -91,7 +104,9 @@ veriTT(X) == TRUE (*{ by (prover:"verit"; timeout:@) }*)
 (* calls Zipperposition.                                                  *)
 (**************************************************************************)
 
+\* (*{ by (prover: "zipper") }*)
 Zipper == TRUE (*{ by (prover: "zipper") }*)
+\* (*{ by (prover:"zipper"; timeout:@) }*)
 ZipperT(X) == TRUE (*{ by (prover:"zipper"; timeout:@) }*)
 
 (**************************************************************************)
@@ -104,7 +119,9 @@ ZipperT(X) == TRUE (*{ by (prover:"zipper"; timeout:@) }*)
 (* reproduces the same outcome on any machine (see SMTT).                   *)
 (**************************************************************************)
 
+\* (*{ by (prover: "z33") }*)
 Z3 == TRUE (*{ by (prover: "z33") }*)
+\* (*{ by (prover:"z33"; timeout:@) }*)
 Z3T(X) == TRUE (*{ by (prover:"z33"; timeout:@) }*)
 
 (**************************************************************************)
@@ -114,7 +131,9 @@ Z3T(X) == TRUE (*{ by (prover:"z33"; timeout:@) }*)
 (* supported by the ATP SPASS. The translation is based on the SMT one.   *)
 (**************************************************************************)
 
+\* (*{ by (prover: "spass") }*)
 Spass == TRUE (*{ by (prover: "spass") }*)
+\* (*{ by (prover:"spass"; timeout:@) }*)
 SpassT(X) == TRUE (*{ by (prover:"spass"; timeout:@) }*)
 
 (**************************************************************************)
@@ -125,8 +144,11 @@ SpassT(X) == TRUE (*{ by (prover:"spass"; timeout:@) }*)
 (* Seperated Normal Form (TRP++ format) and checks for unsatisfiability   *)
 (**************************************************************************)
 
+\* (*{ by (prover: "ls4") }*)
 LS4 == TRUE (*{ by (prover: "ls4") }*)
+\* (*{ by (prover: "ls4"; timeout:@) }*)
 LS4T(X) == TRUE (*{ by (prover: "ls4"; timeout:@) }*)
+\* (*{ by (prover: "ls4") }*)
 PTL == TRUE (*{ by (prover: "ls4") }*)
 
 (**************************************************************************)
@@ -134,7 +156,9 @@ PTL == TRUE (*{ by (prover: "ls4") }*)
 (*                                                                        *)
 (**************************************************************************)
 
+\* (*{ by (prover:"zenon") }*)
 Zenon == TRUE (*{ by (prover:"zenon") }*)
+\* (*{ by (prover:"zenon"; timeout:@) }*)
 ZenonT(X) == TRUE (*{ by (prover:"zenon"; timeout:@) }*)
 
 (********************************************************************)
@@ -142,9 +166,13 @@ ZenonT(X) == TRUE (*{ by (prover:"zenon"; timeout:@) }*)
 (*  (default is 30 seconds/auto)                                    *)
 (********************************************************************)
 
+\* (*{ by (prover:"isabelle") }*)
 Isa == TRUE (*{ by (prover:"isabelle") }*)
+\* (*{ by (prover:"isabelle"; timeout:@) }*)
 IsaT(X) ==  TRUE (*{ by (prover:"isabelle"; timeout:@) }*)
+\* (*{ by (prover:"isabelle"; tactic:@) }*)
 IsaM(X) ==  TRUE (*{ by (prover:"isabelle"; tactic:@) }*)
+\* (*{ by (prover:"isabelle"; tactic:@; timeout:@) }*)
 IsaMT(X,Y) ==  TRUE (*{ by (prover:"isabelle"; tactic:@; timeout:@) }*)
 
 (***************************************************************************)
@@ -159,6 +187,7 @@ IsaMT(X,Y) ==  TRUE (*{ by (prover:"isabelle"; tactic:@; timeout:@) }*)
 (* backends. Instead, use the pragma IsaWithSetExtensionality to instruct  *)
 (* the Isabelle backend to use the rule of set extensionality.             *)
 (***************************************************************************)
+\* (*{ by (prover:"isabelle"; tactic:"(auto intro: setEqualI)")}*)
 IsaWithSetExtensionality == TRUE
            (*{ by (prover:"isabelle"; tactic:"(auto intro: setEqualI)")}*)
 
@@ -193,9 +222,13 @@ OBVIOUS (*{by (isabelle "(auto intro: inIrrefl)")}*)
 (*                                                                        *)
 (**************************************************************************)
 
+\* (*{ by (prover:"zenon"; timeout:20) }*)
 SlowZenon == TRUE (*{ by (prover:"zenon"; timeout:20) }*)
+\* (*{ by (prover:"zenon"; timeout:40) }*)
 SlowerZenon == TRUE (*{ by (prover:"zenon"; timeout:40) }*)
+\* (*{ by (prover:"zenon"; timeout:80) }*)
 VerySlowZenon == TRUE (*{ by (prover:"zenon"; timeout:80) }*)
+\* (*{ by (prover:"zenon"; timeout:160) }*)
 SlowestZenon == TRUE (*{ by (prover:"zenon"; timeout:160) }*)
 
 
@@ -207,9 +240,13 @@ SlowestZenon == TRUE (*{ by (prover:"zenon"; timeout:160) }*)
 (* essentially simplification and equational reasoning.             *)
 (* Default imeout for all isabelle tactics is 30 seconds.           *)
 (********************************************************************)
+\* (*{ by (prover:"isabelle"; tactic:"auto") }*)
 Auto == TRUE (*{ by (prover:"isabelle"; tactic:"auto") }*)
+\* (*{ by (prover:"isabelle"; tactic:"auto"; timeout:120) }*)
 SlowAuto == TRUE (*{ by (prover:"isabelle"; tactic:"auto"; timeout:120) }*)
+\* (*{ by (prover:"isabelle"; tactic:"auto"; timeout:480) }*)
 SlowerAuto == TRUE (*{ by (prover:"isabelle"; tactic:"auto"; timeout:480) }*)
+\* (*{ by (prover:"isabelle"; tactic:"auto"; timeout:960) }*)
 SlowestAuto == TRUE (*{ by (prover:"isabelle"; tactic:"auto"; timeout:960) }*)
 
 (********************************************************************)
@@ -218,9 +255,13 @@ SlowestAuto == TRUE (*{ by (prover:"isabelle"; tactic:"auto"; timeout:960) }*)
 (* This pragma bypasses Zenon. It is useful in situations involving *)
 (* quantifier reasoning.                                            *)
 (********************************************************************)
+\* (*{ by (prover:"isabelle"; tactic:"force") }*)
 Force == TRUE (*{ by (prover:"isabelle"; tactic:"force") }*)
+\* (*{ by (prover:"isabelle"; tactic:"force"; timeout:120) }*)
 SlowForce == TRUE (*{ by (prover:"isabelle"; tactic:"force"; timeout:120) }*)
+\* (*{ by (prover:"isabelle"; tactic:"force"; timeout:480) }*)
 SlowerForce == TRUE (*{ by (prover:"isabelle"; tactic:"force"; timeout:480) }*)
+\* (*{ by (prover:"isabelle"; tactic:"force"; timeout:960) }*)
 SlowestForce == TRUE (*{ by (prover:"isabelle"; tactic:"force"; timeout:960) }*)
 
 (***********************************************************************)
@@ -231,20 +272,28 @@ SlowestForce == TRUE (*{ by (prover:"isabelle"; tactic:"force"; timeout:960) }*)
 (* or tuple projections. Use the SimplfyAndSolve tactic unless you're  *)
 (* sure you can get away with just Simplification                      *)
 (***********************************************************************)
+\* (*{ by (prover:"isabelle"; tactic:"clarsimp auto?") }*)
 SimplifyAndSolve        == TRUE
     (*{ by (prover:"isabelle"; tactic:"clarsimp auto?") }*)
+\* (*{ by (prover:"isabelle"; tactic:"clarsimp auto?"; timeout:120) }*)
 SlowSimplifyAndSolve    == TRUE
     (*{ by (prover:"isabelle"; tactic:"clarsimp auto?"; timeout:120) }*)
+\* (*{ by (prover:"isabelle"; tactic:"clarsimp auto?"; timeout:480) }*)
 SlowerSimplifyAndSolve  == TRUE
     (*{ by (prover:"isabelle"; tactic:"clarsimp auto?"; timeout:480) }*)
+\* (*{ by (prover:"isabelle"; tactic:"clarsimp auto?"; timeout:960) }*)
 SlowestSimplifyAndSolve == TRUE
     (*{ by (prover:"isabelle"; tactic:"clarsimp auto?"; timeout:960) }*)
 
+\* (*{ by (prover:"isabelle"; tactic:"clarsimp") }*)
 Simplification == TRUE (*{ by (prover:"isabelle"; tactic:"clarsimp") }*)
+\* (*{ by (prover:"isabelle"; tactic:"clarsimp"; timeout:120) }*)
 SlowSimplification == TRUE
     (*{ by (prover:"isabelle"; tactic:"clarsimp"; timeout:120) }*)
+\* (*{ by (prover:"isabelle"; tactic:"clarsimp"; timeout:480) }*)
 SlowerSimplification  == TRUE
     (*{ by (prover:"isabelle"; tactic:"clarsimp"; timeout:480) }*)
+\* (*{ by (prover:"isabelle"; tactic:"clarsimp"; timeout:960) }*)
 SlowestSimplification == TRUE
     (*{ by (prover:"isabelle"; tactic:"clarsimp"; timeout:960) }*)
 
@@ -258,11 +307,16 @@ SlowestSimplification == TRUE
 (* Auto could not prove. (There is currently no way to use Zenon on the   *)
 (* results left over from Auto.)                                          *)
 (**************************************************************************)
+\* (*{ by (prover:"isabelle"; tactic:"blast") }*)
 Blast == TRUE (*{ by (prover:"isabelle"; tactic:"blast") }*)
+\* (*{ by (prover:"isabelle"; tactic:"blast"; timeout:120) }*)
 SlowBlast == TRUE (*{ by (prover:"isabelle"; tactic:"blast"; timeout:120) }*)
+\* (*{ by (prover:"isabelle"; tactic:"blast"; timeout:480) }*)
 SlowerBlast == TRUE (*{ by (prover:"isabelle"; tactic:"blast"; timeout:480) }*)
+\* (*{ by (prover:"isabelle"; tactic:"blast"; timeout:960) }*)
 SlowestBlast == TRUE (*{ by (prover:"isabelle"; tactic:"blast"; timeout:960) }*)
 
+\* (*{ by (prover:"isabelle"; tactic:"auto, blast") }*)
 AutoBlast == TRUE (*{ by (prover:"isabelle"; tactic:"auto, blast") }*)
 
 
@@ -277,6 +331,21 @@ AutoBlast == TRUE (*{ by (prover:"isabelle"; tactic:"auto, blast") }*)
 (* CVC3 goes first because it's bundled with TLAPS, then the other SMT
    solvers are unlikely to succeed if CVC3 fails, so we run zenon and
    Isabelle before them. *)
+\* (*{
+\*   by (prover:"cvc33")
+\*   by (prover:"zenon")
+\*   by (prover:"isabelle"; tactic:"auto")
+\*   by (prover:"spass")
+\*   by (prover:"smt3")
+\*   by (prover:"yices3")
+\*   by (prover:"verit")
+\*   by (prover:"z33")
+\*   by (prover:"isabelle"; tactic:"force")
+\*   by (prover:"isabelle"; tactic:"(auto intro: setEqualI)")
+\*   by (prover:"isabelle"; tactic:"clarsimp auto?")
+\*   by (prover:"isabelle"; tactic:"clarsimp")
+\*   by (prover:"isabelle"; tactic:"auto, blast")
+\* }*)
 AllProvers == TRUE (*{
     by (prover:"cvc33")
     by (prover:"zenon")
@@ -292,6 +361,21 @@ AllProvers == TRUE (*{
     by (prover:"isabelle"; tactic:"clarsimp")
     by (prover:"isabelle"; tactic:"auto, blast")
   }*)
+\* (*{
+\*   by (prover:"cvc33"; timeout:@)
+\*   by (prover:"zenon"; timeout:@)
+\*   by (prover:"isabelle"; tactic:"auto"; timeout:@)
+\*   by (prover:"spass"; timeout:@)
+\*   by (prover:"smt3"; timeout:@)
+\*   by (prover:"yices3"; timeout:@)
+\*   by (prover:"verit"; timeout:@)
+\*   by (prover:"z33"; timeout:@)
+\*   by (prover:"isabelle"; tactic:"force"; timeout:@)
+\*   by (prover:"isabelle"; tactic:"(auto intro: setEqualI)"; timeout:@)
+\*   by (prover:"isabelle"; tactic:"clarsimp auto?"; timeout:@)
+\*   by (prover:"isabelle"; tactic:"clarsimp"; timeout:@)
+\*   by (prover:"isabelle"; tactic:"auto, blast"; timeout:@)
+\* }*)
 AllProversT(X) == TRUE (*{
     by (prover:"cvc33"; timeout:@)
     by (prover:"zenon"; timeout:@)
@@ -308,6 +392,13 @@ AllProversT(X) == TRUE (*{
     by (prover:"isabelle"; tactic:"auto, blast"; timeout:@)
   }*)
 
+\* (*{
+\*   by (prover:"cvc33")
+\*   by (prover:"smt3")
+\*   by (prover:"yices3")
+\*   by (prover:"verit")
+\*   by (prover:"z33")
+\* }*)
 AllSMT == TRUE (*{
     by (prover:"cvc33")
     by (prover:"smt3")
@@ -315,6 +406,13 @@ AllSMT == TRUE (*{
     by (prover:"verit")
     by (prover:"z33")
   }*)
+\* (*{
+\*   by (prover:"cvc33"; timeout:@)
+\*   by (prover:"smt3"; timeout:@)
+\*   by (prover:"yices3"; timeout:@)
+\*   by (prover:"verit"; timeout:@)
+\*   by (prover:"z33"; timeout:@)
+\* }*)
 AllSMTT(X) == TRUE (*{
     by (prover:"cvc33"; timeout:@)
     by (prover:"smt3"; timeout:@)
@@ -323,6 +421,14 @@ AllSMTT(X) == TRUE (*{
     by (prover:"z33"; timeout:@)
   }*)
 
+\* (*{
+\*   by (prover:"isabelle"; tactic:"auto")
+\*   by (prover:"isabelle"; tactic:"force")
+\*   by (prover:"isabelle"; tactic:"(auto intro: setEqualI)")
+\*   by (prover:"isabelle"; tactic:"clarsimp auto?")
+\*   by (prover:"isabelle"; tactic:"clarsimp")
+\*   by (prover:"isabelle"; tactic:"auto, blast")
+\* }*)
 AllIsa == TRUE (*{
     by (prover:"isabelle"; tactic:"auto")
     by (prover:"isabelle"; tactic:"force")
@@ -331,6 +437,14 @@ AllIsa == TRUE (*{
     by (prover:"isabelle"; tactic:"clarsimp")
     by (prover:"isabelle"; tactic:"auto, blast")
   }*)
+\* (*{
+\*   by (prover:"isabelle"; tactic:"auto"; timeout:@)
+\*   by (prover:"isabelle"; tactic:"force"; timeout:@)
+\*   by (prover:"isabelle"; tactic:"(auto intro: setEqualI)"; timeout:@)
+\*   by (prover:"isabelle"; tactic:"clarsimp auto?"; timeout:@)
+\*   by (prover:"isabelle"; tactic:"clarsimp"; timeout:@)
+\*   by (prover:"isabelle"; tactic:"auto, blast"; timeout:@)
+\* }*)
 AllIsaT(X) == TRUE (*{
     by (prover:"isabelle"; tactic:"auto"; timeout:@)
     by (prover:"isabelle"; tactic:"force"; timeout:@)
@@ -363,13 +477,21 @@ AllIsaT(X) == TRUE (*{
 (* The pragma LevelComparison allows proofs that change only the levels   *)
 (* of declared operators, or rename declared operators.                   *)
 (**************************************************************************)
+\* (*{ by (prover:"expandenabled") }*)
 ExpandENABLED == TRUE  (*{ by (prover:"expandenabled") }*)
+\* (*{ by (prover:"expandcdot") }*)
 ExpandCdot == TRUE  (*{ by (prover:"expandcdot") }*)
+\* (*{ by (prover:"autouse") }*)
 AutoUSE == TRUE  (*{ by (prover:"autouse") }*)
+\* (*{ by (prover:"lambdify") }*)
 Lambdify == TRUE  (*{ by (prover:"lambdify") }*)
+\* (*{ by (prover:"enabledaxioms") }*)
 ENABLEDaxioms == TRUE  (*{ by (prover:"enabledaxioms") }*)
+\* (*{ by (prover:"enabledrewrites") }*)
 ENABLEDrewrites == TRUE  (*{ by (prover:"enabledrewrites") }*)
+\* (*{ by (prover:"enabledrules") }*)
 ENABLEDrules == TRUE  (*{ by (prover:"enabledrules") }*)
+\* (*{ by (prover:"levelcomparison") }*)
 LevelComparison == TRUE  (*{ by (prover:"levelcomparison") }*)
 
 (* The operators EnabledWrapper and CdotWrapper occur in an intermediate  *)
@@ -381,6 +503,7 @@ CdotWrapper(Op(_)) == FALSE
 (* The following may be used in a `BY ONLY ThmName` for unit testing the   *)
 (* triviality checks in TLAPM.                                             *)
 (***************************************************************************)
+\* (*{ by (prover:"trivial") }*)
 Trivial == TRUE  (*{ by (prover:"trivial") }*)
 
 
