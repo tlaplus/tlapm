@@ -1273,6 +1273,13 @@ and convert_let_definition (node : Xml.node) (def_ref : int) : Expr.T.defn list 
     then let (hint, shape) = convert_recursive_decl op in
       [Recursive (hint, shape) |> noprops; definition]
     else [definition]
+  (* SANY gives LET Q == INSTANCE M as the definitions of M it instantiates,
+     like Q!A for a definition A of M, followed by Q without the module or
+     the substitutions. The definitions of Q!A and the like are enough: Q
+     itself, and the theorems and assumptions like Q!T, cannot be referred
+     to by an expression. *)
+  | ModuleInstanceKind instance when instance.module_name = "" -> []
+  | TheoremDefNode _ | AssumeDefNode _ -> []
   | ModuleInstanceKind instance -> (
       match instance.name with
       | Some name -> [Instance (noprops name, convert_instance instance) |> noprops]
