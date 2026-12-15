@@ -83,6 +83,18 @@ END {
     # does, fail so that the "known:" line gets removed
     [ "$known" = 1 ] && evFail=`expr 1 - $evFail`
     echo "+++ known: $known, fail code: $evFail" | tee -a $outf
+
+    # "sany-rejects: <message>" after the last ==== lets the SANY backend
+    # reject the module instead, with an error containing <message>
+    rejects=`awk '/^====/ { r = ""; after = 1; next }
+                  after && sub(/^sany-rejects: /, "") { r = $0 }
+                  END { print r }' "$f"`
+    if [ "$TLAPM_PARSER_BACKEND" = sany ] && [ -n "$rejects" ] \
+       && grep -qF -- "$rejects" $errfile; then
+      echo "+++ rejected by SANY as expected" | tee -a $outf
+      evErr=0
+      evFail=0
+    fi
     anyErr=`expr $evErr + $evFail`
 
     # set the appropriate error, based on the exit and fail code

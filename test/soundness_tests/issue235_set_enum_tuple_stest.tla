@@ -11,3 +11,4 @@ THEOREM {<<a, e>> \in S} = {}
 OBVIOUS
 
 =====================================================================
+sany-rejects: Need name or step number here, not `N_IdentifierTuple
