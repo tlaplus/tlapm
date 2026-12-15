@@ -94,6 +94,29 @@ jobs:
                 name: soundness-junit-${{ matrix.os }}-ocaml-${{ matrix.ocaml-compiler }}
                 path: _build/default/test/test_reports/tmp/junit_soundness_tests.xml
                 if-no-files-found: ignore
+            - name: Soundness tests with the SANY backend
+              if: ${{ !cancelled() }}
+              run: |
+                cd test
+                TLAPM_PARSER_BACKEND=sany USE_TLAPM=../_build/tlapm/bin/tlapm USE_LIB=../library \
+                ./TOOLS/do_soundness_tests soundness_tests
+            - name: SANY soundness test report
+              if: ${{ !cancelled() && hashFiles('test/test_reports/tmp/junit_soundness_tests.xml') != '' }}
+              uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+              with:
+                name: Soundness tests with SANY (${{ matrix.os }}, OCaml ${{ matrix.ocaml-compiler }})
+                path: test/test_reports/tmp/junit_soundness_tests.xml
+                reporter: java-junit
+                use-actions-summary: true
+                # This step only renders the report. A failed check fails the job.
+                fail-on-error: false
+            - name: Upload SANY soundness test report
+              if: ${{ !cancelled() && hashFiles('test/test_reports/tmp/junit_soundness_tests.xml') != '' }}
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                name: soundness-sany-junit-${{ matrix.os }}-ocaml-${{ matrix.ocaml-compiler }}
+                path: test/test_reports/tmp/junit_soundness_tests.xml
+                if-no-files-found: ignore
             - name: show logs for each test file
               if: ${{ failure() || steps.tests.outcome == 'failure' }}
               run: |
