@@ -88,6 +88,41 @@ let conversion_failure (msg : string) (loc : Xml.location option) : 'a =
 *)
 let entries : Xml.entry_kind Coll.Im.t ref = ref Coll.Im.empty
 
+(** The LET definitions met so far, by UID, numbered in the order they were
+    met: the definitions of a LET before those of the LETs nested in them,
+    and the definitions of a LET in their order.
+*)
+let let_definitions : (int, int) Hashtbl.t = Hashtbl.create 64
+
+(** The LET definitions in scope where the expression being converted is.
+*)
+let let_scope : int list ref = ref []
+
+(** While converting a subexpression, like F!1 where F is a LET: the LET
+    definitions it refers to outside of their scope.
+*)
+let out_of_scope_let_refs : int list ref option ref = ref None
+
+(** Whether the given user-defined operator is a LET definition referred to
+    outside of its scope.
+*)
+let is_out_of_scope_let_definition (uid : int) : bool =
+  Hashtbl.mem let_definitions uid && not (List.mem uid !let_scope)
+
+(** Notes a reference to a user-defined operator, for out_of_scope_let_refs.
+*)
+let note_definition_reference (uid : int) : unit =
+  match !out_of_scope_let_refs with
+  | Some refs when is_out_of_scope_let_definition uid && not (List.mem uid !refs) ->
+    refs := uid :: !refs
+  | _ -> ()
+
+(** Sets a reference for the duration of a function call. *)
+let with_ref (r : 'a ref) (v : 'a) (f : unit -> 'b) : 'b =
+  let saved = !r in
+  r := v;
+  Fun.protect ~finally:(fun () -> r := saved) f
+
 (** Converts SANY's location format to TLAPM's, for attachment to node
     metadata. Since the SANY location does not include data for byte offsets
     from beginning of file, we set those to 0 here.
@@ -981,12 +1016,13 @@ and convert_case (apply : Xml.op_appl_node) : Expr.T.expr = (
     some cases are handled here.
 *)
 and convert_subexpression (apply : Xml.op_appl_node) : Expr.T.expr =
-  match apply.operands with
-  | [Expression (LabelNode {body = Expression expr; _})] -> convert_expression expr
-  | [Expression (LabelNode {body = AssumeProveLike _ as body; node; _})] ->
-    Sequent (convert_sequent body) |> attach_props node
-  | [operand] -> convert_expression_or_operator_argument apply.node operand
-  | _ -> conversion_failure "Expected a single operand to subexpression ($Nop) operator" apply.node.location
+  with_let_definitions apply.node (fun () ->
+    match apply.operands with
+    | [Expression (LabelNode {body = Expression expr; _})] -> convert_expression expr
+    | [Expression (LabelNode {body = AssumeProveLike _ as body; node; _})] ->
+      Sequent (convert_sequent body) |> attach_props node
+    | [operand] -> convert_expression_or_operator_argument apply.node operand
+    | _ -> conversion_failure "Expected a single operand to subexpression ($Nop) operator" apply.node.location)
 
 (** SANY gives references like M!op as opaque strings; these are resolved
     using the UID system. We need to parse these back into Bang instances.
@@ -1070,7 +1106,9 @@ and convert_op_appl_node (apply : Xml.op_appl_node) : Expr.T.expr =
   (* Operators like = and \cup but also CHOOSE and \A *)
   | BuiltInKind op -> convert_built_in_op_appl apply op
   (* An operator defined by the user, including operators in the standard modules *)
-  | UserDefinedOpKind userdef -> convert_user_defined_op_appl apply userdef
+  | UserDefinedOpKind userdef ->
+    convert_definition_reference_in_scope apply.node apply.operator (fun () ->
+      convert_user_defined_op_appl apply userdef)
   (* A reference to an in-scope operator parameter *)
   | FormalParamNode param -> convert_formal_param_node_op_appl apply param
   (* A reference to a CONSTANT or VARIABLE identifier *)
@@ -1095,7 +1133,8 @@ and convert_expression_or_operator_argument (node : Xml.node) (op_expr : Xml.exp
     | UserDefinedOpKind userdef ->
       (* The XML export format identifies lambda operators with just the string name LAMBDA *)
       if userdef.name = "LAMBDA" then convert_lambda userdef else
-      convert_definition_reference userdef.node userdef.name `Op
+      convert_definition_reference_in_scope node uid (fun () ->
+        convert_definition_reference userdef.node userdef.name `Op)
     | BuiltInKind builtin ->
       let op = sany_to_tlapm_builtin builtin.node builtin.operator in
       Internal op |> attach_props builtin.node
@@ -1129,8 +1168,59 @@ and convert_expression (expr : Xml.expression) : Expr.T.expr =
 and convert_lambda (op : Xml.user_defined_op_kind) : Expr.T.expr =
   Lambda (
     List.map (convert_leibniz_param_node op.node) op.params,
-    convert_expression op.body
+    (* SANY represents a subexpression with arguments, like F!(x, y), as a
+       LAMBDA, whose body may refer to LET definitions of F *)
+    with_let_definitions op.node (fun () -> convert_expression op.body)
   ) |> attach_props op.node
+
+(** Converts a subexpression, like F!1 or F!:!G where F is a LET. SANY gives
+    the expression inside the definition of F, which may refer to the LET
+    definitions of F, out of their scope. Put the expression in a LET with
+    these definitions, and those they refer to, as TLAPM's parser does.
+*)
+and with_let_definitions (node : Xml.node) (convert : unit -> Expr.T.expr) : Expr.T.expr =
+  let refs = ref [] in
+  with_ref out_of_scope_let_refs (Some refs) (fun () ->
+  let expr = convert () in
+  (* Converting a definition adds the LET definitions it refers to *)
+  let rec convert_definitions (converted : (int * Expr.T.defn list) list) =
+    match List.find_opt (fun uid -> not (List.mem_assoc uid converted)) !refs with
+    | None -> converted
+    | Some uid -> convert_definitions ((uid, convert_let_definition node uid) :: converted)
+  in
+  match convert_definitions [] with
+  | [] -> expr
+  | definitions ->
+    let order (uid, _) = Hashtbl.find let_definitions uid in
+    let definitions = List.sort (fun a b -> compare (order a) (order b)) definitions in
+    Let (List.concat_map snd definitions, expr) |> attach_props node)
+
+(** Converts a reference to a user-defined operator. SANY gives a
+    subexpression like F!:!G, where F is a LET defining G, as a reference to
+    G, out of its scope: put it in a LET with the definitions it needs,
+    unless it is already part of a subexpression that will be.
+*)
+and convert_definition_reference_in_scope (node : Xml.node) (uid : int) (convert : unit -> Expr.T.expr) : Expr.T.expr =
+  if !out_of_scope_let_refs = None && is_out_of_scope_let_definition uid
+  then with_let_definitions node (fun () -> note_definition_reference uid; convert ())
+  else (note_definition_reference uid; convert ())
+
+(** Converts a definition of a LET, with the RECURSIVE declaration it needs.
+*)
+and convert_let_definition (node : Xml.node) (def_ref : int) : Expr.T.defn list =
+  match (resolve_ref node def_ref).kind with
+  | UserDefinedOpKind op ->
+    let definition = convert_user_defined_op_kind op in
+    if op.recursive
+    then let (hint, shape) = convert_recursive_decl op in
+      [Recursive (hint, shape) |> noprops; definition]
+    else [definition]
+  | ModuleInstanceKind instance -> (
+      match instance.name with
+      | Some name -> [Instance (noprops name, convert_instance instance) |> noprops]
+      | None -> conversion_failure "Anonymous INSTANCE not expected within LET/IN" instance.node.location
+    )
+  | _ -> todo "LET/IN definition" "" None
 
 (** When a module has been imported using INSTANCE along with one or more
     substitutions, and then an expression referencing an operator or definition
@@ -1163,21 +1253,11 @@ and convert_substitution_in (subst : Xml.subst_in_node) : Expr.T.expr =
     followed by a body expression in which the definitions are available.
 *)
 and convert_let_in_node ({node; def_refs; body} : Xml.let_in_node) : Expr.T.expr =
-  let convert_definition (def_ref : int) : Expr.T.defn list =
-    match (resolve_ref node def_ref).kind with
-    | UserDefinedOpKind op ->
-      let definition = convert_user_defined_op_kind op in
-      if op.recursive
-      then let (hint, shape) = convert_recursive_decl op in
-        [Recursive (hint, shape) |> noprops; definition]
-      else [definition]
-    | ModuleInstanceKind instance -> (
-        match instance.name with
-        | Some name -> [Instance (noprops name, convert_instance instance) |> noprops]
-        | None -> conversion_failure "Anonymous INSTANCE not expected within LET/IN" instance.node.location
-      )
-    | _ -> todo "LET/IN definition" "" None
-  in Let (List.concat_map convert_definition def_refs, convert_expression body) |> attach_props node
+  List.iter (fun uid ->
+    if not (Hashtbl.mem let_definitions uid) then
+      Hashtbl.add let_definitions uid (Hashtbl.length let_definitions)) def_refs;
+  with_ref let_scope (def_refs @ !let_scope) (fun () ->
+    Let (List.concat_map (convert_let_definition node) def_refs, convert_expression body) |> attach_props node)
 
 (** Converts user-defined operators defined within LET/IN expressions.
 *)
@@ -1564,6 +1644,7 @@ and convert_suffices_proof_step (apply : Xml.op_appl_node) (proof : Proof.T.proo
     root.
 *)
 let convert_ast (ast : Xml.modules) : (Module.T.modctx * Module.T.mule, (string option * string)) result =
+  Hashtbl.reset let_definitions;
   entries :=
     List.fold_left
       (fun m (e : Xml.entry) -> Coll.Im.add e.uid e.kind m)
