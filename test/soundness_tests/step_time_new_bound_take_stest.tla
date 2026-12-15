@@ -15,3 +15,4 @@ THEOREM \A c \in {x}: [](c = x)
     BY <1>1, PTL
 
 ============================================================
+sany-rejects: Non-constant TAKE, WITNESS, or HAVE for temporal goal.

@@ -115,3 +115,10 @@ After the last line of ==== a file may give
   issue or comment that reports it.  The result is inverted: the test
   passes iff every obligation is proved, and fails once the false
   theorem no longer proves, so that the line gets removed.
+
+- sany-rejects: <message>
+  With the SANY parser backend (TLAPM_PARSER_BACKEND=sany), the test also
+  passes if SANY rejects the module with an error whose text contains
+  <message>, compared as is: a rejected module proves nothing.  SANY
+  rejects some modules the TLAPM parser accepts, like non-constant TAKE
+  steps in proofs of temporal goals.

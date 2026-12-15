@@ -11,3 +11,4 @@ THEOREM {a, e \in S} = {}
 OBVIOUS
 
 =====================================================================
+sany-rejects: Some { } form starting at line 10, column 9.
