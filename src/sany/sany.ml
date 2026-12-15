@@ -1160,9 +1160,9 @@ and convert_op_appl_node (apply : Xml.op_appl_node) : Expr.T.expr =
   (* A reference to a CONSTANT or VARIABLE identifier *)
   | OpDeclNode decl -> convert_op_decl_node_op_appl apply decl
   (* A reference to a named THEOREM or a proof step *)
-  | TheoremDefNode thm -> convert_definition_reference thm.node thm.name `Op
+  | TheoremDefNode thm -> convert_definition_reference apply.node thm.name `Op
   (* A reference to a named ASSUME node *)
-  | AssumeDefNode assume -> convert_definition_reference assume.node assume.name `Op
+  | AssumeDefNode assume -> convert_definition_reference apply.node assume.name `Op
   | _ -> conversion_failure ("Invalid operator reference in OpApplNode : " ^ (Xml.show_entry_kind op_kind)) apply.node.location
 
 (** Some places in TLA⁺ syntax allow both normal expressions and also
