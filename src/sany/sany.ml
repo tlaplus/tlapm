@@ -286,9 +286,12 @@ let resolve_bound_symbol (node : Xml.node) (uid : int) : hint =
 (** Resolves definitions referenced in BY proofs or USE/HIDE statements.
 *)
 let resolve_def (node : Xml.node) (ref : int) : use_def wrapped =
+    (* SANY does not locate the items of DEF, which TLAPM locates where they
+       are written: locate them in the BY, USE or HIDE citing them, which is
+       given, rather than at the definitions. *)
     match (resolve_ref node ref).kind with
-    | UserDefinedOpKind op -> Dvar op.name |> attach_props op.node
-    | TheoremDefNode thm -> Dvar thm.name |> attach_props thm.node
+    | UserDefinedOpKind op -> Dvar op.name |> attach_props node
+    | TheoremDefNode thm -> Dvar thm.name |> attach_props node
     | other -> conversion_failure ("Invalid definition reference in BY proof: " ^ (Xml.show_entry_kind other)) node.location
 
 (** Predicate for quickly checking whether a given UID corresponds to the
