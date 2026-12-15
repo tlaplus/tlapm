@@ -15,3 +15,4 @@ THEOREM ASSUME x = 1, Relay(T, x) PROVE Relay(T, 1)
 <1> QED OBVIOUS
 
 =============================================================================
+sany-rejects: Encountered \"LAMBDA\" at line 11, column 20

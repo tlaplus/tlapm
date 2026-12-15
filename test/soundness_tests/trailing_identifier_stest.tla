@@ -11,3 +11,4 @@ BY DEF Left
 =============================================================================
 known: the parser drops a trailing identifier.
 SANY rejects this module. Always parse specs with SANY before tlapm.
+sany-rejects: Encountered \"C\" at line 6, column 14

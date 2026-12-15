@@ -21,3 +21,4 @@ BY I!T
 
 =================================================================
 known: https://github.com/tlaplus/tlapm/issues/213
+sany-rejects: Level error in instantiating module 'M':
