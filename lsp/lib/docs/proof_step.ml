@@ -798,14 +798,15 @@ let%test_unit "determine proof steps for USE statements" =
     {|
       ---- MODULE test_use ----
       op == TRUE
+      ASSUME Asm == TRUE
       USE DEF op
       USE TRUE
       USE FALSE
-      HIDE TRUE
+      HIDE Asm
       THEOREM TRUE
           <1> USE TRUE
           <1> USE FALSE
-          <1> HIDE TRUE
+          <1> HIDE Asm
           <1> QED
       ====
     |}
