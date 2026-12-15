@@ -150,9 +150,6 @@ jobs:
                   | map(select(has("proof")))
                   # Failing on Linux
                   | map(select(.path != "specifications/LoopInvariance/SumSequence.tla"))
-                  # Failing in SANY due to subexpression usage
-                  | map(select(.path != "specifications/ewd840/EWD840_proof.tla"))
-                  | map(select(.path != "specifications/byzpaxos/PConProof.tla"))
                   # Skip checking long-running proofs
                   | map(select(.proof.maxRuntimeMinutes <= 1))
                   | map(.path + "\u0000")
