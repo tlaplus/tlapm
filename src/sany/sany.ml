@@ -154,7 +154,8 @@ let with_ref (r : 'a ref) (v : 'a) (f : unit -> 'b) : 'b =
 
 (** Converts SANY's location format to TLAPM's, for attachment to node
     metadata. Since the SANY location does not include data for byte offsets
-    from beginning of file, we set those to 0 here.
+    from beginning of file, we set those to 0 here. SANY's final column is
+    that of the last character, whereas TLAPM's is the one after it.
 *)
 let convert_location ({column = (col_start, col_finish); line = (line_start, line_finish); filename} : Xml.location) : Loc.locus = {
   start = Actual {
@@ -165,7 +166,7 @@ let convert_location ({column = (col_start, col_finish); line = (line_start, lin
   stop = Actual {
     line = line_finish;
     bol = 0;
-    col = col_finish;
+    col = col_finish + 1;
   };
   file = filename ^ ".tla";
 }
