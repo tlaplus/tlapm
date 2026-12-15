@@ -24,3 +24,4 @@ THEOREM NestedHigherOrder ==
 <1> QED BY <1>2 DEF Outer, H
 
 =============================================================================
+sany-rejects: LAMBDA expression used where an expression is required.

@@ -14,3 +14,4 @@ THEOREM ASSUME x = 1, D(1)
 <1> QED OBVIOUS
 
 =============================================================================
+sany-rejects: Encountered \"LAMBDA\" at line 9, column 10
