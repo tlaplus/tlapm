@@ -30,7 +30,13 @@ let source_to_sany_xml_str (module_path : string) (stdlib_path : string) : (stri
   let in_chan = Unix.in_channel_of_descr out_fd in
   let output = In_channel.input_all in_chan in
   In_channel.close in_chan;
-  match Unix.waitpid [] pid with
+  (* A signal can interrupt the wait: on macOS, the SIGCHLD of this very
+     process does if a handler is installed, as Eio's POSIX backend does
+     in the LSP server. *)
+  let rec wait () =
+    try Unix.waitpid [] pid with Unix.Unix_error (EINTR, _, _) -> wait ()
+  in
+  match wait () with
   | (_, WEXITED 0) -> Ok output
   | (_, WEXITED exit_code) -> Error (None, Printf.sprintf "%d\n%s" exit_code output)
   | _ -> failwith "Process terminated abnormally"
