@@ -111,6 +111,20 @@ phase == 1 && $1 == "known:" {
   next;
 }
 
+# "parser: <backend>" runs the test only with that parser backend, as
+# TLAPM_PARSER_BACKEND chooses it (tlapm by default), and skips it with
+# the others
+phase == 1 && $1 == "parser:" {
+  backend = tolower(ENVIRON["TLAPM_PARSER_BACKEND"]);
+  if (backend == "") backend = "tlapm";
+  if (tolower($2) != backend) {
+    message("skipped: only for the " $2 " parser backend");
+    skipped = 1;
+    exit 0;
+  }
+  next;
+}
+
 phase == 1 && $1 == "check:" {
   check_command = sub (/check: /, "");
   next;
@@ -211,6 +225,7 @@ phase == 4 && num_no_err > 0 {
 }
 
 END {
+  if (skipped) exit 0;
   for (i in failure){
     if (!failed && failure[i] != "") { message(failure[i]); failed = 1; }
   }

@@ -6,6 +6,9 @@ with a message that informs about the
 presence of the tab character. *)
 
 ===================================
+\* SANY accepts TAB characters, counting them to the next multiple of 8
+\* columns
+parser: tlapm
 result: 3
 stderr: Unexpected TAB character.
 stderr: TLAPS does not handle TAB characters in source files.
