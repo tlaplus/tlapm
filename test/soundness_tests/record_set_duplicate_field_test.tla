@@ -8,3 +8,4 @@ Records == [a: {1}, a: {2}]
 ============================================================
 result: 3
 stderr: a field occurs more than once in a record
+sany-rejects: Non-unique fields in constructor.

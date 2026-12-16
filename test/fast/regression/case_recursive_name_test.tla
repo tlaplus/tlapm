@@ -13,3 +13,4 @@ BY SMT
 result: 3
 stderr: Recursive operator definitions are not supported
 nostderr: status:proved
+sany-rejects: declared in RECURSIVE statement but not defined

@@ -16,3 +16,4 @@ OBVIOUS
 result: 3
 stderr: ambiguous expression: operators % and % have conflicting precedence; use parentheses
 nostderr: @!!status:proved
+sany-rejects: Precedence conflict between ops % in block line 11, col 12
