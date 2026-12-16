@@ -31,3 +31,4 @@ stderr: "xx" is not a definition and cannot be used in a DEF clause
 nostderr: set_defn
 nostderr: bug in TLAPM
 nostderr: ending abnormally
+sany-rejects: DEF clause entry should describe a defined operator.
