@@ -22,7 +22,7 @@ nesting of submodules.
 M(x) == INSTANCE Inner
 
 THEOREM TRUE
-<1>1. M!Foo(TRUE) => M!Foo(TRUE)
+<1>1. M(TRUE)!Foo => M(TRUE)!Foo
     OBVIOUS
 <1> QED
 

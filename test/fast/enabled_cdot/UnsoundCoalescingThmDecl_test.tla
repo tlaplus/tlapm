@@ -7,12 +7,10 @@ EXTENDS TLAPS
 
 THEOREM
     ASSUME
-        VARIABLE x,
-        x'
+        VARIABLE x
     PROVE
-        FALSE
+        x' => FALSE
 PROOF
-<1> HIDE x'
 <1>1. ASSUME STATE P
       PROVE (ENABLED (P /\ ~ x'))  <=>  (P /\ ENABLED (~ x'))
     BY ENABLEDaxioms
@@ -24,7 +22,7 @@ PROOF
              of declaration to all operator names.
              *)
 <1> QED
-    BY <1>2, x', ExpandENABLED DEF P
+    BY <1>2, ExpandENABLED DEF P
 
 ================================================================================
 stderr: obligations failed

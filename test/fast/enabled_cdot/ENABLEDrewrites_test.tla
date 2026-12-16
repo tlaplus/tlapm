@@ -156,7 +156,6 @@ THEOREM FooBar == ENABLED (A /\ B) <=> x
 BY Foo, Bar
 
 
-C == x'
 D == y'
 
 
