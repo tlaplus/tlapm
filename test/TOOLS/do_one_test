@@ -125,6 +125,17 @@ phase == 1 && $1 == "parser:" {
   next;
 }
 
+# "sany-rejects: <message>": with the SANY parser backend, the test
+# expects an output of tlapm containing <message>, compared as is, instead
+# of the other expectations
+phase == 1 && $1 == "sany-rejects:" {
+  if (tolower(ENVIRON["TLAPM_PARSER_BACKEND"]) == "sany") {
+    sub (/sany-rejects: /, "");
+    sany_rejects = $0;
+  }
+  next;
+}
+
 phase == 1 && $1 == "check:" {
   check_command = sub (/check: /, "");
   next;
@@ -132,6 +143,16 @@ phase == 1 && $1 == "check:" {
 
 phase == 1 && $0 ~ /^ *\\\*/ { next }
 phase == 1 && $0 ~ /^[ \t]*$/ { next }
+
+phase == 1 && FILENAME ~ /.*\/separator$/ && sany_rejects != "" {
+  if (!command_done){
+    run_command("${TLAPM} --toolbox 0 0 --nofp ${FILE} --stretch ${STRETCH} --debug=tempfiles ");
+  }
+  num_out = num_no_out = num_err = num_no_err = 0;
+  known = 0;
+  phase = 2;
+  nextfile;
+}
 
 phase == 1 && FILENAME ~ /.*\/separator$/ {
   if (check_command != ""){
@@ -199,6 +220,10 @@ phase == 3 && FILENAME != out_file {
   err_file = FILENAME;
 }
 
+phase >= 3 && sany_rejects != "" && index($0, sany_rejects) {
+  sany_rejected = 1;
+}
+
 phase == 4 && idx_err < num_err && $0 ~ std_err[idx_err] {
   ++ idx_err;
 }
@@ -228,6 +253,10 @@ END {
   if (skipped) exit 0;
   for (i in failure){
     if (!failed && failure[i] != "") { message(failure[i]); failed = 1; }
+  }
+  if (!failed && sany_rejects != "" && !sany_rejected) {
+    message("missing SANY backend error: " sany_rejects);
+    failed = 1;
   }
   if (!failed && idx_err < num_err) {
     message("required error output is missing");

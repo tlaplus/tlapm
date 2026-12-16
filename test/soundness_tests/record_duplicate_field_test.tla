@@ -11,3 +11,4 @@ OBVIOUS
 result: 3
 stderr: a field occurs more than once in a record
 \* related to: https://github.com/tlaplus/tlapm/issues/213
+sany-rejects: Non-unique fields in constructor.

@@ -15,3 +15,4 @@ OBVIOUS
 result: 3
 stderr: ambiguous expression: operators SUBSET and \\cap have conflicting precedence; use parentheses
 nostderr: @!!status:proved
+sany-rejects: Precedence conflict between ops SUBSET in block line 10, col 20

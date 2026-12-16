@@ -77,6 +77,13 @@ line of ==== are the commands for the test harness:
   of one parser, like the TLAPM parser rejecting TAB characters, which
   SANY accepts.
 
+- sany-rejects: <message>
+  With the SANY parser backend (TLAPM_PARSER_BACKEND=sany), replaces the
+  other expectations: the output of tlapm, standard or error, must
+  contain <message>, compared as is.  For modules that SANY, or tlapm
+  on what SANY gives, rejects with another message than the TLAPM
+  parser.
+
 - \*<anything>
   A line beginning with \* (possibly preceded by spaces) is ignored.
 

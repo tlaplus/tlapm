@@ -20,3 +20,6 @@ BY PTL DEF I!P, Act
 result: 3
 stderr: Operator "Act" not found
 nostderr: status:proved
+\* The TLAPM parser does not find Act, defined in the enclosing module,
+\* where Inner uses it
+sany-rejects: Cannot instantiate module Inner because it uses -+-> here.
