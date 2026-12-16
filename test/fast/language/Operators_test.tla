@@ -161,3 +161,6 @@ THEOREM
 BY DEF  ^+, ^*, ^#, -.
 
 =============================================================================
+\* SANY does not parse "DEF -" yet (https://github.com/tlaplus/tlaplus/pull/1552):
+\* remove this line once the tla2tools.jar that tlapm gets parses it
+parser: tlapm
