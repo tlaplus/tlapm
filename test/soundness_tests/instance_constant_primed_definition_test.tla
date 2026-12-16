@@ -19,3 +19,4 @@ I == INSTANCE M WITH c <- x
 result: 0
 stderr: All 0 obligation proved.
 nostderr: ending abnormally
+sany-rejects: Level error in instantiating module 'M':
