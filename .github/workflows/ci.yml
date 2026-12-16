@@ -117,6 +117,16 @@ jobs:
                 name: soundness-sany-junit-${{ matrix.os }}-ocaml-${{ matrix.ocaml-compiler }}
                 path: test/test_reports/tmp/junit_soundness_tests.xml
                 if-no-files-found: ignore
+            - name: Regression tests with the SANY backend
+              if: ${{ !cancelled() }}
+              run: |
+                cd test
+                set +e
+                TLAPM_PARSER_BACKEND=sany USE_TLAPM=../_build/tlapm/bin/tlapm USE_LIB=../library \
+                ./TOOLS/do_tests .
+                TEST_RESULT=$?
+                cat tests.log
+                exit $TEST_RESULT
             - name: show logs for each test file
               if: ${{ failure() || steps.tests.outcome == 'failure' }}
               run: |
