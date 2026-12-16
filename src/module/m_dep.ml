@@ -81,6 +81,15 @@ let schedule mcx =
   in
   Sm.iter spin mcx;
   let order = List.rev !order in
+  (* A submodule is elaborated, and its theorems proved, within the module
+     that contains it, where it can use the definitions that precede it. Do
+     not process it as a module of its own too. *)
+  let submodules = Sm.fold begin
+    fun _ modul accum ->
+      let (_, _, subs) = external_deps modul in
+      Sm.fold (fun _ sub accum -> sub :: accum) subs accum
+  end mcx [] in
+  let order = List.filter (fun m -> not (List.memq m submodules)) order in
   let (mc, order) = List.fold_left begin
     fun (mc, order) m ->
       let m = match m.core.stage with
