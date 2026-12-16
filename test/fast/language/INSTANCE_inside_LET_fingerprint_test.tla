@@ -16,6 +16,10 @@ EXTENDS TLAPS
 A == TRUE
 ======================
 
+(* SANY rejects the LET below without this instance of Inner:
+   https://github.com/tlaplus/tlaplus/issues/473 *)
+I == INSTANCE Inner
+
 
 THEOREM
     LET M == INSTANCE Inner
