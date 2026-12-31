@@ -26,6 +26,15 @@ Copyright (C) 2008-2010  INRIA and Microsoft Corporation
     in
     raise (Error e)
 
+  let prefixed_integer lexbuf s =
+    (* OCaml accepts unsigned bit patterns for non-decimal literals. *)
+    match int_of_string_opt s with
+    | Some n when n >= 0 -> [ NUM (string_of_int n, "") ]
+    | _ ->
+        let e = E.error (Loc.locus_of_position lexbuf.lex_start_p) in
+        let e = E.err_add_message "Integer literal out of range" e in
+        raise (Error e)
+
 }
 
 let whitesp  = [' ']
@@ -103,14 +112,11 @@ and token = parse
   | (numeral+ as i)
       { [ NUM (i, "") ] }
   | "\\b" (['0' '1']+ as b)
-      { let b = "0b" ^ b in
-        [ NUM (string_of_int (int_of_string b), "") ] }
+      { prefixed_integer lexbuf ("0b" ^ b) }
   | "\\o" (['0'-'7']+ as o)
-      { let o = "0o" ^ o in
-        [ NUM (string_of_int (int_of_string o), "") ] }
+      { prefixed_integer lexbuf ("0o" ^ o) }
   | "\\h" ((numeral | ['a'-'f' 'A'-'F'])+ as h)
-      { let h = "0x" ^ h in
-        [ NUM (string_of_int (int_of_string h), "") ] }
+      { prefixed_integer lexbuf ("0x" ^ h) }
 
   (* strings *)
   | '\"'
