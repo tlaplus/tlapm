@@ -1,8 +1,8 @@
 (*  Title:      TLA+/IntegerArithmetic.thy
     Author:     Stephan Merz, Inria Nancy
-    Copyright (C) 2009-2025  INRIA and Microsoft Corporation
+    Copyright (C) 2009-2027  INRIA and Microsoft Corporation
     License:    BSD
-    Version:    Isabelle2025
+    Version:    Isabelle2026
 *)
 
 section \<open> Arithmetic (except division) for the integers \<close>

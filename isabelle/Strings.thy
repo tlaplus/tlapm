@@ -1,8 +1,8 @@
 (*  Title:      TLA+/Strings.thy
     Author:     Stephan Merz, Inria Nancy
-    Copyright (C) 2009-2025  INRIA and Microsoft Corporation
+    Copyright (C) 2009-2027  INRIA and Microsoft Corporation
     License:    BSD
-    Version:    Isabelle2025
+    Version:    Isabelle2026
 *)
 
 section \<open> Characters and strings \<close>
@@ -80,13 +80,14 @@ parse_ast_translation \<open>
     (* convert an ML integer to a nibble *)
     fun mkNibble n =
       if n = 0
-      then Ast.Constant "Integers.zero"
-      else Ast.Appl [Ast.Constant "Functions.fapply", Ast.Constant "Integers.succ", mkNibble (n-1)];
+      then Ast.Constant @{const_name "Integers.zero"}
+      else Ast.Appl [Ast.Constant @{const_name "Functions.fapply"}, 
+                         Ast.Constant @{const_name "Integers.succ"}, mkNibble (n-1)];
 
     (* convert an ML character to a TLA+ Char *)
     fun mkChar c =
       if Symbol.is_ascii c
-      then Ast.Appl [Ast.Constant "Strings.char",
+      then Ast.Appl [Ast.Constant @{const_name "Strings.char"},
                         mkNibble (ord c div 16), mkNibble (ord c mod 16)]
       else error ("Non-ASCII symbol: " ^ quote c);
 
@@ -95,9 +96,9 @@ parse_ast_translation \<open>
       | trim_quotes cs = cs
 
     (* convert a list of ML characters into a TLA+ string, in reverse order *)
-    fun list2TupleReverse [] = Ast.Constant "Tuples.emptySeq"
+    fun list2TupleReverse [] = Ast.Constant @{const_name "Tuples.emptySeq"}
       | list2TupleReverse (c :: cs) =
-          Ast.Appl [Ast.Constant "Tuples.Append", list2TupleReverse cs, mkChar c];
+          Ast.Appl [Ast.Constant @{const_name "Tuples.Append"}, list2TupleReverse cs, mkChar c];
 
     (* parse AST translation for characters *)
     fun char_ast_tr [Ast.Variable str] =
@@ -131,7 +132,10 @@ lemma "''abc''"
 oops
 
 lemma "CHAR ''a''"
-oops
+  oops
+
+lemma "''a\\'b''"  (* string "a'b" *)
+  oops
 
 (* declare [[syntax_ast_trace = false]] *)
 **)
@@ -223,7 +227,7 @@ lemma "''ab''[1] = CHAR ''a''"
 by simp
 
 lemma "''abc''[2] \<noteq> CHAR ''a''"
-by (simp add: two_def)
+  by (simp add: two_def)
 
 (* declare [[syntax_ast_trace = false]] *)
 

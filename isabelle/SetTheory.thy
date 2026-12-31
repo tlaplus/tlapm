@@ -1,8 +1,8 @@
 (*  Title:      TLA+/SetTheory.thy
     Author:     Stephan Merz, Inria Nancy
-    Copyright (C) 2008-2025  INRIA and Microsoft Corporation
+    Copyright (C) 2008-2027  INRIA and Microsoft Corporation
     License:    BSD
-    Version:    Isabelle2025
+    Version:    Isabelle2026
 *)
 
 section \<open>\tlaplus{} Set Theory\<close>
@@ -384,7 +384,7 @@ setup \<open>
 \<close>
 
 (**
-text \<open>The following rule intentionally has single assumption (non-conditional),
+text \<open>The following rule intentionally has a single assumption (non-conditional),
 because otherwise it interferes with how \<open>Nat\<close> is reduced to \<open>Int\<close>.\<close>
 lemma bspec' [dest]:
   assumes "\<forall>x\<in>A : P(x)"

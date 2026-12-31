@@ -447,7 +447,20 @@ and fmt_expr sd cx e = match e.core with
           (pp_print_expr sd cx) oth
       end
   | String s ->
-      Fu.Atm (fun ff -> fprintf ff "''%s''" s)
+      (* Isabelle/TLA+ only supports 1-byte characters different from backslash.
+       * In order to be on the safe side, we restrict to printable characters.
+       * Escape all occurrences of "'" when printing to Isabelle. In particular,
+       * this avoids "''" inside a string to be mistaken for end-of-string.
+       *)
+      let str_ok = String.for_all (fun c -> 
+                                    let cc = Char.code(c) in 
+                                    (cc >= 0x20 && cc <= 0x7E && cc != 0x5C)) s in
+      let sanitize str = String.fold_left 
+                          (fun acc c -> acc ^ (if Char.code(c) = 0x27 then "\\'" else String.make 1 c))
+                          String.empty str          in 
+      if str_ok then 
+         Fu.Atm (fun ff -> fprintf ff "''%s''" (sanitize s))
+      else failwith ("Unsafe string " ^ s ^ "for Isabelle.\n")
   | Num (m, "") ->
       let rec uloop = function
         | 0 -> "0"

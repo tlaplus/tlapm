@@ -1,8 +1,8 @@
 (*  Title:      TLA+/Constant.thy
     Author:     Stephan Merz, LORIA
-    Copyright (C) 2008-2025  INRIA and Microsoft Corporation
+    Copyright (C) 2008-2027  INRIA and Microsoft Corporation
     License:    BSD
-    Version:    Isabelle2025
+    Version:    Isabelle2026
 *)
 
 section \<open> Main theory for constant-level Isabelle/\tlaplus{} \<close>
