@@ -1,8 +1,8 @@
 (*  Title:      TLA+/PredicateLogic.thy
     Author:     Stephan Merz, Inria Nancy
-    Copyright (C) 2008-2025  INRIA and Microsoft Corporation
+    Copyright (C) 2008-2027  INRIA and Microsoft Corporation
     License:    BSD
-    Version:    Isabelle2025
+    Version:    Isabelle2026
 *)
 
 section \<open>First-Order Logic for TLA+\<close>
@@ -1246,7 +1246,7 @@ ML_file "simplifier_setup.ML"
 ML \<open>open Simpdata\<close>
 
 setup \<open>
-  map_theory_simpset (put_simpset PL_basic_ss) #>
+  Simplifier.map_theory_simpset (put_simpset PL_basic_ss) #>
   Simplifier.method_setup Splitter.split_modifiers
 \<close>
 
@@ -1739,10 +1739,19 @@ ML \<open>
 \<close>
 
 declaration \<open>
-  fn _ => Simplifier.map_ss (fn ss => ss
+  K (Simplifier.map_simpset
+      (Simplifier.set_mksimps (fn ctxt =>
+        Simpdata.mksimps Simpdata.mksimps_pairs ctxt)))
+\<close>
+
+(*
+declaration \<open>
+  fn _ => Simplifier.simpset_map (fn ss => ss
     |> Simplifier.set_mksimps (fn ctxt =>
         Simpdata.mksimps Simpdata.mksimps_pairs ctxt))
 \<close>
+*)
+
 
 (** TEST DATA **
 

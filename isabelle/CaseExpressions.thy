@@ -1,8 +1,8 @@
 (*  Title:      TLA+/CaseExpressions.thy
     Author:     Stephan Merz, Inria Nancy
-    Copyright (C) 2009-2024  INRIA and Microsoft Corporation
+    Copyright (C) 2009-2027  INRIA and Microsoft Corporation
     License:    BSD
-    Version:    Isabelle2024
+    Version:    Isabelle2026
 *)
 
 section \<open> Case expressions \<close>
@@ -191,7 +191,7 @@ lemmas Case_simps [simp] = CaseArm_def Case_def CaseOther_def
 
 lemma
   "i=1 \<Longrightarrow> (CASE i=0 \<rightarrow> 2 \<box> i=1 \<rightarrow> 0 \<box> i=2 \<rightarrow> 1) = 0"
-  by simp
+  by (simp add: two_def)
 
 lemma
   "i \<notin> {0,1,2} \<Rightarrow>  (CASE i=0 \<rightarrow> 2 \<box> i=1 \<rightarrow> 0 \<box> i=2 \<rightarrow> 1) = default"

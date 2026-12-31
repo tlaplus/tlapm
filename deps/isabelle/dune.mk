@@ -4,22 +4,27 @@
 OS_TYPE=$(patsubst CYGWIN%,Cygwin,$(shell uname))
 HOST_CPU=$(shell uname -m)
 
-ISABELLE_VSN=Isabelle2025
+ISABELLE_VSN=Isabelle2026
 
 ifeq ($(OS_TYPE),Linux)
 ifneq ($(filter aarch64 arm64,$(HOST_CPU)),)
-	ISABELLE_SHA256=a7f1e9fbb279809cb9b3a0550f931ad4cbb6392e7723c052ee0292398601d0f1
+	ISABELLE_SHA256=edfb1670d8bdfa42488829ca0379c219b874a1e7548340c9951ffd2250da5a7f
 	ISABELLE_ARCHIVE=$(ISABELLE_VSN)_linux_arm.tar.gz
 else
-	ISABELLE_SHA256=3d1d66de371823fe31aa8ae66638f73575bac244f00b31aee1dcb62f38147c56
+	ISABELLE_SHA256=858c995b32216b3876bf395c3be843147d1f1eee404bc6c958d7534ee335e48d
 	ISABELLE_ARCHIVE=$(ISABELLE_VSN)_linux.tar.gz
 endif
 	ISABELLE_ARCHIVE_TYPE=tgz
 	ISABELLE_ARCHIVE_DIR=$(ISABELLE_VSN)
 endif
 ifeq ($(OS_TYPE),Darwin)
-	ISABELLE_SHA256=ea5754c228857f5d9d3ae254ec9814797f2453ea290df20b2f6dcb2ef0e2e7f8
+ifneq ($(filter aarch64 arm64,$(HOST_CPU)),)
+	ISABELLE_SHA256=7244e596d44ee9fbb8b988ef2990474b3385fa4a7ec1343867b224a13b6ddc28
+	ISABELLE_ARCHIVE=$(ISABELLE_VSN)_macos_arm.tar.gz
+else
+	ISABELLE_SHA256=ac750bf2a124005109df686177405551c9c3a61ad0d1064d5958b0a27af3f079
 	ISABELLE_ARCHIVE=$(ISABELLE_VSN)_macos.tar.gz
+endif
 	ISABELLE_ARCHIVE_TYPE=tgz
 	ISABELLE_ARCHIVE_DIR=$(ISABELLE_VSN).app
 endif
@@ -66,14 +71,20 @@ ifeq ($(ISABELLE_ARCHIVE_TYPE),tgz)
 	tar -xzf $<
 	mv $(ISABELLE_ARCHIVE_DIR) $(ISABELLE_DIR)
 endif
-	cd $(ISABELLE_DIR) && rm -rf ./contrib/e-3.1-1/src/lib/
+	cd $(ISABELLE_DIR) && rm -rf ./contrib/e-3.2/src/
+#	cd $(ISABELLE_DIR) && rm -rf ./contrib/e-3.2/src/lib/
 ifeq ($(OS_TYPE),Darwin)
-	cd $(ISABELLE_DIR) && cd contrib/jdk-21.0.6/arm64-darwin/ \
-		&& (find . -type link | xargs rm) \
-		&& mv zulu-21.jdk/Contents/Home/* ./
-	cd $(ISABELLE_DIR) && cd contrib/jdk-21.0.6/x86_64-darwin/ \
-		&& (find . -type link | xargs rm) \
-		&& mv zulu-21.jdk/Contents/Home/* ./
+	cd $(ISABELLE_DIR) && cd ./contrib/jdk-25.0.4/arm64-darwin/ \
+		&& (find . -type link | xargs rm)
+# 	cd $(ISABELLE_DIR) && cd contrib/jdk-25.0.4/arm64-darwin/ \
+# 		&& (find . -type link | xargs rm) \
+# 		&& mv zulu-21.jdk/Contents/Home/* ./
+else
+	cd $(ISABELLE_DIR) && cd ./contrib/jdk-25.0.4/x86_64-darwin/ \
+		&& (find . -type link | xargs rm)
+# 	cd $(ISABELLE_DIR) && cd ./contrib/jdk-25.0.4/x86_64-darwin/ \
+# 		&& (find . -type link | xargs rm) \
+# 		&& mv zulu-21.jdk/Contents/Home/* ./
 endif
 	cp -r $(ISABELLE_DIR) $(ISABELLE_TEST)
 
@@ -93,16 +104,16 @@ $(ISABELLE_DIR)/src/TLA+: $(ISABELLE_DIR)
 		&& ./bin/isabelle build -o system_heaps -o document=false -b -c -v -d src/TLA+ TLA+ \
 		&& rm -rf ./heaps/polyml-*/log/*
 
-# Bake the options "isabelle process -l TLA+" would otherwise reload via the
+# Bake the options "isabelle ML_process -l TLA+" would otherwise reload via the
 # JVM on every invocation into a small extra heap layer on top of TLA+, so
 # Params.isabelle (src/params.ml) can just load that layer instead.
 $(ISABELLE_DIR)/etc/ml_platform.txt: $(ISABELLE_DIR)/src/TLA+
 	cd $(ISABELLE_DIR) \
-		&& ./bin/isabelle env sh -c 'basename "$$ML_HOME"' > etc/ml_platform.txt
+		&& ./bin/isabelle env sh -c 'basename "$$POLYML_HOME"' > etc/ml_platform.txt
 	cd $(ISABELLE_DIR) \
 		&& PLATFORM=$$(cat etc/ml_platform.txt) \
-		&& ./bin/isabelle process \
-			-e 'ML_Heap.save_child "heaps/polyml-5.9.1_'"$$PLATFORM"'/Options";' \
+		&& ./bin/isabelle ML_process \
+			-e 'ML_Heap.save_child "heaps/polyml-5.9.2-6_'"$$PLATFORM"'/Options";' \
 			-d src/TLA+ -l TLA+
 
 # Assemble the minimal subset of the built distribution that tlapm actually
@@ -112,10 +123,10 @@ Isabelle-install: $(ISABELLE_DIR)/etc/ml_platform.txt
 	mkdir -p $@/poly $@/etc $@/heaps
 	cp -a $(ISABELLE_DIR)/etc/ISABELLE_IDENTIFIER $@/etc/ISABELLE_IDENTIFIER
 	PLATFORM=$$(cat $(ISABELLE_DIR)/etc/ml_platform.txt) \
-		&& cp -a $(ISABELLE_DIR)/contrib/polyml-5.9.1/$$PLATFORM/. $@/poly/ \
-		&& cp -a $(ISABELLE_DIR)/heaps/polyml-5.9.1_$$PLATFORM/Pure $@/heaps/Pure \
-		&& cp -a $(ISABELLE_DIR)/heaps/polyml-5.9.1_$$PLATFORM/TLA+ $@/heaps/TLA+ \
-		&& cp -a $(ISABELLE_DIR)/heaps/polyml-5.9.1_$$PLATFORM/Options $@/heaps/Options
+		&& cp -a $(ISABELLE_DIR)/contrib/polyml-5.9.2-6/$$PLATFORM/. $@/poly/ \
+		&& cp -a $(ISABELLE_DIR)/heaps/polyml-5.9.2_$$PLATFORM/Pure $@/heaps/Pure \
+		&& cp -a $(ISABELLE_DIR)/heaps/polyml-5.9.2_$$PLATFORM/TLA+ $@/heaps/TLA+ \
+		&& cp -a $(ISABELLE_DIR)/heaps/polyml-5.9.2_$$PLATFORM/Options $@/heaps/Options
 
 clean:
 	rm -rf $(ISABELLE_ARCHIVE) $(ISABELLE_DIR) $(ISABELLE_TEST) Isabelle-install
